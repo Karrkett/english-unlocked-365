@@ -26,7 +26,16 @@ import {
   Target,
 } from "lucide-react";
 import { lessons, levels, scenes, words } from "./data";
-import { initial, State, date, repository } from "./store";
+import { State, date } from "./store";
+import {
+  SessionGate,
+  Access,
+  Profile,
+  ImportGuest,
+  Plan,
+  Logout,
+} from "./account";
+import { useLearner } from "./useLearner";
 import { Player, Recorder, Wave } from "./audio";
 import Lab from "./lab";
 const pages = [
@@ -83,15 +92,22 @@ const filmSteps = [
 ];
 type Update = (patch: Partial<State>, active?: boolean) => void;
 export default function App() {
+  return (
+    <SessionGate>
+      {(uid) => <Workspace key={uid || "guest"} uid={uid} />}
+    </SessionGate>
+  );
+}
+function Workspace({ uid }: { uid: string }) {
   const { lang, t } = useLanguage();
+  const tr = (th: string, en: string) => (lang === "th" ? th : en);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
-  const [state, set] = useState<State>(),
-    [hash, route] = useState(""),
+  const { state, problem, update, saving, retry, blocked } = useLearner(uid);
+  const [hash, route] = useState(() => location.hash.slice(1)),
     [menu, open] = useState(false),
-    [bell, notify] = useState(false),
-    [error, warn] = useState("");
+    [bell, notify] = useState(false);
   useEffect(() => {
     function read() {
       route(location.hash.slice(1));
@@ -101,48 +117,79 @@ export default function App() {
     }
     read();
     window.addEventListener("hashchange", read);
-    try {
-      const s = repository.load();
-      set(s);
-      repository.save(s);
-    } catch {
-      warn("Could not load or save local progress. Check browser storage.");
-      set(initial());
-    }
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  const alert = problem && (
+    <div className="sync-error" role="alert">
+      {problem} <button onClick={retry}>{tr("ลองอีกครั้ง", "Retry")}</button>
+      {blocked && (
+        <button onClick={() => location.reload()}>
+          {tr("โหลดข้อมูลบัญชีใหม่", "Reload account")}
+        </button>
+      )}
+    </div>
+  );
   if (!state)
     return (
-      <div className="p-12 animate-pulse">
-        {t("Loading your learning space…")}
-      </div>
+      <main>
+        {alert || t("Loading your learning space…")}
+        {uid && <Logout pending={saving} />}
+      </main>
     );
   const s = state;
-  const update: Update = (patch, active = false) => {
-    const next = { ...s, ...patch };
-    if (active)
-      next.activity = {
-        ...s.activity,
-        [date()]: (s.activity[date()] || 0) + 1,
-      };
-    set(next);
-    try {
-      repository.save(next);
-      warn("");
-    } catch {
-      warn("Progress is temporary. Enable browser storage to save.");
-    }
-  };
+  const resume =
+    s.last !== null
+      ? link(s.last)
+      : s.done.length
+        ? link(lessons.find((l) => !s.done.includes(l.id))?.id ?? 0)
+        : undefined;
+  if (!uid && problem)
+    return (
+      <main>
+        {alert}
+        <Access path="login" />
+      </main>
+    );
+  if (
+    !uid &&
+    !["lessons", "scenes", "lab", "vocabulary"].includes(hash.split("/")[0])
+  )
+    return (
+      <>
+        {alert}
+        <Access key={hash} path={hash} resume={resume} />
+      </>
+    );
+  if (uid && blocked)
+    return (
+      <main>
+        {alert}
+        <Logout pending={saving} />
+      </main>
+    );
+  if (uid && !s.ready)
+    return (
+      <main className="setup">
+        <LanguageSwitch />
+        {alert}
+        <Profile uid={uid} s={s} save={update} pending={saving} />
+      </main>
+    );
   const [path, num] = hash.split("/"),
     p = Math.max(0, routes.indexOf(path)),
     id = Number(num),
     room = p === 4 && !!scenes[id - 365],
     detail = room || (p === 1 && !!lessons[id]),
-    current = lessons.find((l) => !s.done.includes(l.id)) || lessons[0],
+    current =
+      (s.last !== null &&
+        (!s.done.includes(s.last) || s.steps[s.last] > 0) &&
+        lessons[s.last]) ||
+      lessons.find((l) => !s.done.includes(l.id)) ||
+      lessons[0],
     count = s.done.filter((i) => i < 365).length;
   let streak = 0;
-  const offset = s.activity[date()] ? 0 : -1;
-  while (s.activity[date(offset - streak)]) streak++;
+  const offset = s.activity[date(0, s.zone)] ? 0 : -1;
+  while (s.activity[date(offset - streak, s.zone)]) streak++;
   function nav(i: number) {
     const Icon = icons[i];
     return (
@@ -184,10 +231,14 @@ export default function App() {
         {[4, 5].map(nav)}
         <div className="mt-auto" />
         {nav(6)}
-        <a href="#settings" className="profile">
-          <b>{s.name[0].toUpperCase()}</b>
+        <a href={uid ? "#settings" : "#login"} className="profile">
+          {s.picture ? (
+            <img className="avatar" alt="" src={s.picture} />
+          ) : (
+            <b>{s.name[0]?.toUpperCase() || <Headphones />}</b>
+          )}
           <span>
-            {s.name}
+            {s.name || tr("เข้าสู่ระบบ", "Sign in")}
             <small>{t("English learner")}</small>
           </span>
           <ChevronRight className="ml-auto" />
@@ -210,6 +261,7 @@ export default function App() {
               {new Date().toLocaleDateString(
                 lang === "th" ? "th-TH" : "en-US",
                 {
+                  timeZone: s.zone,
                   weekday: "long",
                   month: "long",
                   day: "numeric",
@@ -234,7 +286,24 @@ export default function App() {
           )}
         </header>
         <main key={hash} className={room ? "room" : ""}>
-          {error && <p role="alert">{t(error)}</p>}
+          {alert}
+          {saving && <small role="status">{tr("กำลังบันทึก…", "Saving…")}</small>}
+          {!uid && (
+            <div className="guestbar">
+              <span>
+                {problem
+                  ? tr("ยังไม่ได้บันทึก", "Not saved")
+                  : tr(
+                      "ทดลองเรียน · บันทึกในเบราว์เซอร์นี้เท่านั้น",
+                      "Guest practice · Saved in this browser only",
+                    )}
+              </span>
+              {resume && !detail && (
+                <a href={resume}>{tr("เรียนต่อ", "Resume")}</a>
+              )}
+              <a href="#login">{tr("เข้าสู่ระบบ", "Sign in")}</a>
+            </div>
+          )}
           {(p === 0 || p === 3) && (
             <>
               <h1>
@@ -251,6 +320,18 @@ export default function App() {
                   ? t("Let’s keep building your English, one day at a time.")
                   : t("Your journey across all four levels.")}
               </p>
+              {!p && (
+                <>
+                  <Plan s={s} />
+                  <ImportGuest s={s} save={update} pending={saving} />
+                  {resume && s.last !== null && s.last >= 365 && (
+                    <a className="more" href={resume}>
+                      {tr("ฝึกฉากเดิมต่อ", "Resume scene")} ·{" "}
+                      {t(scenes[s.last - 365]?.title)}
+                    </a>
+                  )}
+                </>
+              )}
               {!p && (
                 <section className="hero">
                   <div className="art">
@@ -327,8 +408,8 @@ export default function App() {
                               ) / s.done.length,
                             ) + "%"
                           : "—",
-                        "Listening steps": s.listened.length,
-                        "Speaking steps": s.spoken.length,
+                        "Lessons played": s.listened.length,
+                        "Lessons recorded": s.spoken.length,
                         "Saved / Difficult":
                           s.saved.length + " / " + s.hard.length,
                       }).map(([k, v]) => (
@@ -370,53 +451,7 @@ export default function App() {
           ) : null}
           {p === 5 && <Lab />}
           {p === 6 && (
-            <article>
-              <h1>{t("Settings")}</h1>
-              <form
-                className="flex gap-2 flex-wrap my-5"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = String(
-                    new FormData(e.currentTarget).get("name"),
-                  ).trim();
-                  if (name) {
-                    update({ name });
-                    location.hash = "home";
-                  }
-                }}
-              >
-                <input
-                  aria-label={t("Name")}
-                  name="name"
-                  required
-                  maxLength={20}
-                  defaultValue={s.name}
-                />
-                <button className="primary">{t("Save name")}</button>
-              </form>
-              <p>
-                {t(
-                  "Progress is stored on this device. The first visit includes example activity. Audio uses browser speech synthesis.",
-                )}
-              </p>
-              <button
-                className="soft mt-4"
-                onClick={() => {
-                  if (
-                    confirm(
-                      t(
-                        "Clear all activity, scores and saved words on this device?",
-                      ),
-                    )
-                  ) {
-                    update({ ...initial(), name: s.name });
-                    location.hash = "home";
-                  }
-                }}
-              >
-                {t("Reset progress and start Day 01")}
-              </button>
-            </article>
+            <Profile uid={uid} s={s} save={update} pending={saving} />
           )}
         </main>
       </div>
@@ -468,7 +503,7 @@ function LessonRow({ l, s }: { l: (typeof lessons)[number]; s: State }) {
 function Activity({ s }: { s: State }) {
   const { lang, t } = useLanguage();
   const [week, set] = useState(0),
-    days = Array.from({ length: 7 }, (_, i) => date(i - 6 - week * 7)),
+    days = Array.from({ length: 7 }, (_, i) => date(i - 6 - week * 7, s.zone)),
     max = Math.max(4, ...days.map((d) => s.activity[d] || 0)),
     step = Math.ceil(max / 4);
   return (
@@ -484,28 +519,36 @@ function Activity({ s }: { s: State }) {
         </select>
       </div>
       <small>{t("Practice steps")}</small>
-      <div className="chart">
-        {[4, 3, 2, 1, 0].map((v) => (
-          <div key={v}>{v * step}</div>
-        ))}
-        <section>
-          {days.map((d) => (
-            <span key={d}>
-              <i
-                title={d + " · " + (s.activity[d] || 0)}
-                style={{
-                  height: (100 * (s.activity[d] || 0)) / (4 * step) + "%",
-                }}
-              />
-              <small>
-                {new Date(d + "T12:00").toLocaleDateString(lang, {
-                  weekday: lang === "th" ? "narrow" : "short",
-                })}
-              </small>
-            </span>
+      {!days.some((d) => s.activity[d]) ? (
+        <p className="empty">
+          {lang === "th"
+            ? "ยังไม่มีการฝึกในช่วงนี้ เมื่อฝึกแล้วจำนวนขั้นจะแสดงที่นี่"
+            : "No practice this week. Finish a step to see activity here."}
+        </p>
+      ) : (
+        <div className="chart">
+          {[4, 3, 2, 1, 0].map((v) => (
+            <div key={v}>{v * step}</div>
           ))}
-        </section>
-      </div>
+          <section>
+            {days.map((d) => (
+              <span key={d}>
+                <i
+                  title={d + " · " + (s.activity[d] || 0)}
+                  style={{
+                    height: (100 * (s.activity[d] || 0)) / (4 * step) + "%",
+                  }}
+                />
+                <small>
+                  {new Date(d + "T12:00").toLocaleDateString(lang, {
+                    weekday: lang === "th" ? "narrow" : "short",
+                  })}
+                </small>
+              </span>
+            ))}
+          </section>
+        </div>
+      )}
     </article>
   );
 }
@@ -736,16 +779,21 @@ function Study({ id, s, update }: Props & { id: number }) {
     [
       l.word + " หมายถึงอะไร",
       l.meaning,
-      words.find((w) => w.word !== l.word)?.meaning || "",
+      lessons[(id + 37) % 365].meaning === l.meaning
+        ? lessons[(id + 43) % 365].meaning
+        : lessons[(id + 37) % 365].meaning,
     ],
   ];
+  useEffect(() => {
+    if (s.last !== id) update({ last: id, steps: { ...s.steps, [id]: step } });
+  }, [id]);
   function move(next: number) {
-    const patch: Partial<State> = { steps: { ...s.steps, [id]: next } };
-    if (next > step && step === 0 && !s.listened.includes(id))
-      patch.listened = [...s.listened, id];
-    if (next > step && step === 6 && !s.spoken.includes(id))
-      patch.spoken = [...s.spoken, id];
+    const patch: Partial<State> = {
+      steps: { ...s.steps, [id]: next },
+      last: id,
+    };
     if (step === 7 && next === 0 && score !== null) {
+      patch.last = null;
       patch.done = Array.from(new Set([...s.done, id]));
       patch.scores = { ...s.scores, [id]: score };
     }
@@ -761,7 +809,10 @@ function Study({ id, s, update }: Props & { id: number }) {
         <h1>
           {t("Practice complete")} · {score}%
         </h1>
-        <a className="primary mt-5" href={scene ? "#scenes" : "#home"}>
+        <a
+          className="primary mt-5"
+          href={scene ? "#scenes" : id < 364 ? link(id + 1) : "#lessons"}
+        >
           {t("Continue")} <ArrowRight />
         </a>
       </article>
@@ -788,7 +839,19 @@ function Study({ id, s, update }: Props & { id: number }) {
             </div>
           </>
         )}
-        {step !== 7 && <Player line={full ? dialogue : l.line} />}
+        {step !== 7 && (
+          <Player
+            line={full ? dialogue : l.line}
+            heard={() => {
+              if (!s.listened.includes(id))
+                update({
+                  listened: [...s.listened, id],
+                  last: id,
+                  steps: { ...s.steps, [id]: step },
+                });
+            }}
+          />
+        )}
         {scene && step < 7 && (
           <button className="soft" onClick={() => toggleText(!visible)}>
             {t(visible ? "Hide transcript" : "Show transcript")}
@@ -828,6 +891,7 @@ function Study({ id, s, update }: Props & { id: number }) {
         {!scene && step === 1 && (
           <>
             <h3>{lessons[id].sound}</h3>
+            {id >= 10 && <small>IPA · ˈ เน้นหลัก · ˌ เน้นรอง · ‿ เชื่อมเสียง</small>}
             <p>{lessons[id].join}</p>
           </>
         )}
@@ -866,7 +930,12 @@ function Study({ id, s, update }: Props & { id: number }) {
             ) : !scene ? (
               <Transcript l={l} />
             ) : null}
-            <Recorder />
+            <Recorder
+              recorded={() => {
+                if (!s.spoken.includes(id))
+                  update({ spoken: [...s.spoken, id] });
+              }}
+            />
           </>
         )}
         {step === 7 && <Quiz items={items} id={id} finish={mark} />}

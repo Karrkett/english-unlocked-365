@@ -37,19 +37,14 @@ const th: Record<string, string> = {
   "Completed lessons": "บทเรียนที่เรียนจบ",
   "Completed scenes": "ฉากที่ฝึกจบ",
   "Average quiz score": "คะแนนเฉลี่ย",
-  "Listening steps": "แบบฝึกฟังที่ผ่าน",
-  "Speaking steps": "แบบฝึกพูดที่ผ่าน",
+  "Lessons played": "บทที่เปิดฟัง",
+  "Lessons recorded": "บทที่อัดเสียง",
   "Saved / Difficult": "คำที่บันทึก / คำยาก",
   "Quiz scores": "คะแนนแบบทดสอบ",
   "Finish a quiz to see scores here.": "ทำแบบทดสอบให้จบเพื่อดูคะแนนที่นี่",
   "Cinematic Visual Listening": "ฝึกฟังภาษาอังกฤษจากฉากจำลอง",
   Name: "ชื่อ",
   "Save name": "บันทึกชื่อ",
-  "Progress is stored on this device. The first visit includes example activity. Audio uses browser speech synthesis.":
-    "ระบบบันทึกผลการเรียนไว้ในอุปกรณ์นี้ ครั้งแรกจะแสดงข้อมูลตัวอย่าง เสียงอ่านสร้างโดยเบราว์เซอร์",
-  "Clear all activity, scores and saved words on this device?":
-    "ลบประวัติการเรียน คะแนน และคำศัพท์ที่บันทึกไว้ทั้งหมดในอุปกรณ์นี้หรือไม่",
-  "Reset progress and start Day 01": "ล้างผลการเรียนและเริ่มวันที่ 01",
   "Weekly activity": "กิจกรรมรายสัปดาห์",
   "Activity period": "ช่วงเวลา",
   "Last 7 days": "7 วันล่าสุด",
@@ -182,17 +177,20 @@ export function LanguageSwitch() {
           lang={code}
           key={code}
           aria-pressed={lang === code}
-          onClick={() => {
-            language = code;
-            try {
-              localStorage.setItem(key, code);
-            } catch {}
-            window.dispatchEvent(new Event(key));
-          }}
+          onClick={() => setLanguage(code)}
         >
           {code.toUpperCase()}
         </button>
       ))}
     </div>
   );
+}
+
+export function setLanguage(code: "th" | "en") {
+  language = code;
+  document.documentElement.lang = code;
+  try {
+    localStorage.setItem(key, code);
+  } catch {}
+  window.dispatchEvent(new Event(key));
 }

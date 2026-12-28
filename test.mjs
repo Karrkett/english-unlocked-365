@@ -9,7 +9,7 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("unlocked-language", "en"),
   );
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => console.log(e));
   const visit = async (hash) => {
     await page.goto(
@@ -60,7 +60,7 @@ try {
   await page.reload();
   await page.waitForSelector("aside");
   const s = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("unlocked-v1")),
+    JSON.parse(localStorage.getItem("unlocked-guest-v2")),
   );
   assert(s.done.includes(365) && s.saved.includes("wrap up"));
   await visit("vocabulary");

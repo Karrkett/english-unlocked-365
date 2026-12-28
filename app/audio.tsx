@@ -21,10 +21,12 @@ export function Player({
   line,
   small = false,
   pitch = 1,
+  heard,
 }: {
   line: string;
   small?: boolean;
   pitch?: number;
+  heard?: () => void;
 }) {
   const { t } = useLanguage();
   const [rate, set] = useState(1),
@@ -40,7 +42,10 @@ export function Player({
     a.lang = "en-US";
     a.rate = rate;
     a.pitch = pitch;
-    a.onstart = () => on(true);
+    a.onstart = () => {
+      on(true);
+      heard?.();
+    };
     a.onend = () => on(false);
     a.onerror = (e) => {
       on(false);
@@ -89,7 +94,7 @@ export function Player({
     </div>
   );
 }
-export function Recorder() {
+export function Recorder({ recorded }: { recorded?: () => void } = {}) {
   const { t } = useLanguage();
   const ref = useRef<MediaRecorder | null>(null),
     [status, set] = useState(""),
@@ -127,6 +132,7 @@ export function Recorder() {
       r.onstop = () => {
         r.stream.getTracks().forEach((t) => t.stop());
         if (mounted.current) {
+          if (chunks.some((c) => c.size > 0)) recorded?.();
           save(URL.createObjectURL(new Blob(chunks, { type: r.mimeType })));
           set("");
         }

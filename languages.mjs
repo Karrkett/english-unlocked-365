@@ -15,7 +15,7 @@ try {
     await page.waitForSelector("html[lang=" + code.toLowerCase() + "]");
   };
   await page.goto(url);
-  await page.getByText("เรียนต่อ", { exact: true }).waitFor();
+  await page.getByText("ลองเรียนโดยไม่สมัคร", { exact: true }).waitFor();
   for (const width of [320, 390, 820, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of [

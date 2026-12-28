@@ -950,3 +950,223 @@ html:lang(th) .study h2 {
     font-size: 12px;
   }
 }
+.gateway header,
+.brand,
+.plan,
+.guestbar,
+.sync-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gateway header,
+.guestbar {
+  justify-content: space-between;
+}
+.brand {
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: -0.6px;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.brand svg {
+  color: var(--blue);
+  height: 29px;
+  width: 29px;
+}
+.access {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 24px;
+  max-width: 1000px;
+  margin: 3vh auto;
+}
+.access .hero {
+  margin: 0;
+  padding: 9%;
+  display: flex;
+  align-items: center;
+}
+.access .hero h1 {
+  margin: 20px 0 10px;
+  font-size: clamp(26px, 3vw, 40px);
+}
+.access .hero img {
+  width: 62%;
+  margin: 0 auto;
+  filter: drop-shadow(4px 12px 20px #10109055);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+}
+article.fields {
+  padding: clamp(18px, 3vw, 40px);
+}
+.fields input:not([type="radio"]),
+.fields select {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.fields fieldset label {
+  display: block;
+  margin: 10px 0;
+}
+.fields fieldset {
+  min-width: 0;
+}
+.fields legend {
+  font-size: 18px;
+  color: var(--blue);
+}
+.formgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.hint,
+.plan,
+.guestbar,
+.sync-error,
+.empty {
+  margin: 12px 0;
+  padding: 14px 17px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: #ebf0ff;
+  color: #334498;
+}
+.hint p {
+  margin: 0 0 10px;
+  color: inherit;
+}
+.guestbar {
+  margin-top: 0;
+  font-size: 13px;
+}
+.guestbar a,
+.guestbar button {
+  font-weight: 800;
+  color: #2847d8;
+  text-decoration: underline;
+}
+.sync-error,
+.danger {
+  color: #a02347;
+  background: #fff1f5;
+  border-radius: 12px;
+  padding: 12px;
+  justify-content: center;
+}
+.sync-error button {
+  text-decoration: underline;
+}
+.plan a {
+  margin-left: auto;
+}
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+}
+.setup,
+.editor {
+  max-width: 760px;
+  margin: auto;
+}
+.setup .languages {
+  width: fit-content;
+  margin: 0 0 12px auto;
+}
+.avatar {
+  height: 46px;
+  width: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.study,
+.profile,
+.hero h2,
+.fields {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin: 0 auto;
+  }
+  .access .hero {
+    padding: 20px;
+  }
+  .access .hero .relative {
+    width: 100%;
+  }
+  .access .hero img {
+    position: absolute;
+    top: -10px;
+    right: -12px;
+    width: 88px;
+  }
+  .access .hero h1 {
+    font-size: 24px;
+    max-width: 80%;
+  }
+  .access .cta {
+    margin-top: 12px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .gateway header {
+    gap: 4px;
+    padding: 0 3%;
+  }
+  .brand svg {
+    width: 20px;
+  }
+  .guestbar {
+    gap: 8px;
+  }
+  .guestbar span {
+    width: 100%;
+  }
+  .formgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .study h2,
+  .hero h2 {
+    font-size: 23px;
+  }
+}
+.entry .lesson {
+  margin: 0;
+  padding: 12px 0;
+}
+.entry .lesson small {
+  font-size: 14px;
+  margin-top: 4px;
+  letter-spacing: 0;
+}
+.entry .lesson .tile {
+  height: 46px;
+  width: 46px;
+}
+@media (max-width: 460px) {
+  .access .hero h1 {
+    max-width: 75%;
+    line-height: 1.35;
+  }
+  .access .hero img {
+    width: 72px;
+  }
+  .entry .lesson small {
+    font-size: 12px;
+  }
+}

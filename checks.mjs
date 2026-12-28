@@ -16,14 +16,10 @@ try {
   page.setDefaultTimeout(7000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  await page.goto(
-    (process.env.BASE_URL || "http://localhost:3000") + "/#settings",
-  );
+  await page.goto((process.env.BASE_URL || "http://localhost:3000") + "/#home");
   page.on("dialog", (d) => d.accept());
-  await click("Reset progress and start Day 01");
-  await page.getByText("Day 01 / 365").waitFor();
-  await click("Open navigation");
-  await page.getByText("Lesson Library", { exact: true }).first().click();
+  await page.getByText("Explore lessons").click();
+  await page.getByText("Day 01", { exact: true }).first().waitFor();
   await page.getByRole("searchbox").fill("slipped");
   await page.getByText("It slipped my mind.").click();
   await click("Next");

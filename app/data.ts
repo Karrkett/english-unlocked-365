@@ -1,3 +1,4 @@
+import course from "./course.json";
 export const levels = [
   "Listening Foundation",
   "Real-life English",
@@ -14,27 +15,6 @@ What do you mean by that?|ที่พูดแบบนั้นหมายค
 I was about to leave.|ฉันกำลังจะออกไปพอดี|I wuh-zuh-BOUT tuh LEAVE|เชื่อมเสียง z ท้าย was เข้ากับสระแรกของ about และลด to เป็น เทอะ|ใช้เล่าว่ากำลังจะทำบางอย่างในอดีต มักมีเหตุการณ์อื่นเข้ามาแทรก|Perfect timing. Could you drop this off on your way?|drop off|แวะส่ง|Could you drop off the parcel before noon?|I was just heading out.
 It's not a big deal.|มันไม่ใช่เรื่องใหญ่อะไร|its NAH-duh big DEAL|เมื่อพูดแบบอเมริกัน t ใน not a แตะลิ้นสั้นคล้าย ด|ใช้ปลอบให้คลายกังวล ระวังอย่าใช้ลดความสำคัญของความรู้สึกคนอื่น|Thanks for being so understanding.|understanding|เห็นอกเห็นใจ|My manager was surprisingly understanding.|Don't sweat it.
 I couldn't agree more.|ฉันเห็นด้วยอย่างยิ่ง|I COOD-nt uh-GREE MORE|เชื่อม t ท้าย couldn’t เข้ากับเสียง เออะ ต้น agree|แม้มีรูปปฏิเสธ แต่หมายถึงเห็นด้วยมากจนมากกว่านี้ไม่ได้แล้ว|Then let's put the proposal to a vote.|proposal|ข้อเสนออย่างเป็นทางการ|The board approved our proposal.|You took the words right out of my mouth.`;
-const patterns = `I'm working on|ฉันกำลังทำเรื่อง|working_on|I'm tackling
-I'm looking into|ฉันกำลังตรวจสอบ|looking_into|I'm checking out
-I'm worried about|ฉันกังวลเรื่อง|worried_about|I'm concerned about
-Can we go over|เราช่วยกันทบทวนได้ไหมเรื่อง|go_over|Could we review
-I've been thinking about|ฉันคิดมาตลอดเรื่อง|thinking_about|I've been considering
-Could you take a look at|ช่วยดูให้หน่อยได้ไหมเรื่อง|take_a|Could you check
-Let's get back to|กลับมาคุยกันเรื่อง|get_back|Let's revisit
-I'm not sure about|ฉันไม่ค่อยแน่ใจเรื่อง|sure_about|I have doubts about
-It's time to sort out|ถึงเวลาจัดการเรื่อง|sort_out|Let's deal with
-Have you heard about|ได้ยินข่าวหรือยังเรื่อง|heard_about|Did anyone mention
-I'd like to bring up|ฉันอยากหยิบยกเรื่อง|bring_up|I'd like to mention
-We should keep an eye on|เราควรจับตาดู|keep_an|We should monitor
-I'm having second thoughts about|ฉันเริ่มลังเลเรื่อง|thoughts_about|I'm reconsidering
-Let's not lose sight of|อย่าลืมให้ความสำคัญกับ|sight_of|Let's remember
-It all boils down to|สุดท้ายก็ขึ้นอยู่กับ|It_all|It comes down to
-We need to iron out the details of|เราต้องจัดการรายละเอียดที่ยังติดขัดของ|iron_out|We need to finalize
-I wouldn't rule out revising|ฉันยังไม่ตัดความเป็นไปได้ที่จะปรับ|rule_out|We might still revise
-There's been a misunderstanding about|เกิดความเข้าใจผิดเกี่ยวกับ|been_a|There's some confusion about
-We may have underestimated the impact of|เราอาจประเมินผลกระทบต่ำไปในเรื่อง|impact_of|We might have misjudged`.split(
-  "\n",
-);
 const topics = `schedule ตารางเวลา
 budget งบประมาณ
 agenda ระเบียบวาระ
@@ -54,52 +34,16 @@ expansion การขยายกิจการ
 merger การควบรวมกิจการ
 restructuring การปรับโครงสร้าง
 acquisition การเข้าซื้อกิจการ`.split("\n");
-export const lessons = Array.from({ length: 365 }, (_, i) => {
-  const j = i - 10,
-    n = Math.max(0, j),
-    [p, t, s, e] = patterns[Math.floor(n / 19)].split("|"),
-    [w, m] = topics[(n * 7 + Math.floor(n / 19)) % 19].split(" "),
-    end = " the " + w + (/^(Can|Could|Have)/.test(p) ? "?" : ".");
+const opening = samples.split("\n").map((row) => {
   const [line, thai, sound, join, note, reply, word, meaning, example, alt] =
-    j < 0
-      ? samples.split("\n")[i].split("|")
-      : [
-          p + end,
-          t + m,
-          p.replace(s.replace("_", " "), s.replace("_", "‿")) +
-            " the " +
-            w.toUpperCase(),
-          "พูด " +
-            s.replace("_", "‿") +
-            " ต่อกันในจังหวะเดียวโดยไม่เว้นช่วง แล้วเน้น " +
-            w,
-          "ในที่ประชุม ใช้ " + p + " เพื่อสื่อว่า “" + t + "…” ลองสลับคำนามท้ายประโยค",
-          [
-            "Let's discuss it after lunch.",
-            "Sure, I'll pull up my notes.",
-            "Let's get Nina's input first.",
-            "I'll send you the latest update.",
-          ][n % 4],
-          w,
-          m,
-          "We discussed the " + w + " at length.",
-          e + end,
-        ];
-  return {
-    line,
-    thai,
-    sound,
-    join,
-    note,
-    reply,
-    word,
-    meaning,
-    example,
-    alt,
-    category: levels[Math.floor(i / 92)],
-    id: i,
-  };
+    row.split("|");
+  return { line, thai, sound, join, note, reply, word, meaning, example, alt };
 });
+export const lessons = [...opening, ...course].map((lesson, id) => ({
+  ...lesson,
+  id,
+  category: levels[Math.floor(id / 92)],
+}));
 export const scenes =
   `Daily Conversation|One last coffee|B1|เพื่อนสองคนที่ร้านกาแฟก่อนปิดร้าน|Can we squeeze in one more coffee?|ยังพอมีเวลาดื่มกาแฟอีกแก้วไหม|Only if we get it to go.|ได้ถ้าสั่งกลับบ้านนะ|squeeze in|หาเวลาแทรก|I can squeeze in a call.|squeeze‿in|ต้องสั่งแบบไหน|กลับบ้าน|นั่งที่ร้าน
 Business English|Before the pitch|B2|ทีมงานเตรียมนำเสนอในออฟฟิศ|Should we push back the pitch?|เราควรเลื่อนการนำเสนอไหม|No, the client's already on the way.|ไม่ ลูกค้ากำลังมาแล้ว|push back|เลื่อนออกไป|Can we push back lunch?|client's‿already|ลูกค้าอยู่ไหน|ระหว่างทาง|ที่บ้าน
@@ -146,6 +90,23 @@ Casual Native Expressions|Dinner plans|B2|เพื่อนคุยกัน�
         id: 365 + i,
       };
     });
-export const words = [...lessons, ...scenes].filter(
+const extraWords = topics.map((row) => {
+  const [word, meaning] = row.split(" ");
+  return {
+    word,
+    meaning,
+    example: "We discussed the " + word + " at length.",
+    category: "Business English",
+    id: -1,
+    line: "",
+    thai: "",
+    reply: "",
+    note: "",
+    alt: "",
+    join: "",
+    sound: "",
+  };
+});
+export const words = [...lessons, ...scenes, ...extraWords].filter(
   (v, i, a) => a.findIndex((x) => x.word === v.word) === i,
 );
