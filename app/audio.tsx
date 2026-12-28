@@ -1,3 +1,4 @@
+import { useLanguage } from "./i18n";
 import { useEffect, useState, useRef } from "react";
 import { Play, RotateCcw, Square, Mic, Volume2 } from "lucide-react";
 export function Wave({ active = false }: { active?: boolean }) {
@@ -25,6 +26,7 @@ export function Player({
   small?: boolean;
   pitch?: number;
 }) {
+  const { t } = useLanguage();
   const [rate, set] = useState(1),
     [playing, on] = useState(false),
     [error, msg] = useState("");
@@ -51,7 +53,7 @@ export function Player({
   return (
     <div className={small ? "inline-flex items-center gap-2" : "player"}>
       <button
-        title="Play synthesized speech"
+        title={t("Play synthesized speech")}
         className="icon"
         onClick={() => play()}
       >
@@ -65,12 +67,12 @@ export function Player({
       </button>
       {!small && (
         <>
-          <button title="Replay" onClick={() => play(true)}>
+          <button title={t("Replay")} onClick={() => play(true)}>
             <RotateCcw />
           </button>
           <Wave active={playing} />
           <select
-            aria-label="Speed"
+            aria-label={t("Speed")}
             value={rate}
             onChange={(e) => set(+e.target.value)}
           >
@@ -80,14 +82,15 @@ export function Player({
               </option>
             ))}
           </select>
-          <small>Speech synthesis · illustrative waveform</small>
+          <small>{t("Speech synthesis · illustrative waveform")}</small>
         </>
       )}
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{t(error)}</small>}
     </div>
   );
 }
 export function Recorder() {
+  const { t } = useLanguage();
   const ref = useRef<MediaRecorder | null>(null),
     [status, set] = useState(""),
     [url, save] = useState(""),
@@ -139,7 +142,7 @@ export function Recorder() {
     <div className="flex flex-wrap gap-3 my-4">
       <button className="soft" disabled={status === "Waiting"} onClick={record}>
         <Mic />
-        {status || "Record yourself"}
+        {t(status || "Record yourself")}
       </button>
       {url && <audio controls src={url} />}
     </div>

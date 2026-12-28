@@ -6,6 +6,9 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
+  await page.addInitScript(() =>
+    localStorage.setItem("unlocked-language", "en"),
+  );
   page.setDefaultTimeout(4000);
   page.on("pageerror", (e) => console.log(e));
   const visit = async (hash) => {

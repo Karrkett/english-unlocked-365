@@ -1,3 +1,4 @@
+import { useLanguage } from "./i18n";
 import { useState } from "react";
 import { Player, Recorder } from "./audio";
 const labs = [
@@ -28,13 +29,14 @@ const samples = [
   ],
 ];
 export default function Lab() {
+  const { t } = useLanguage();
   const [tab, set] = useState(0),
     [i, pick] = useState(0),
     [join, connect] = useState(true);
   const [line, parts, note] = samples[tab][i];
   return (
     <>
-      <h1>Sound Lab</h1>
+      <h1>{t("Sound Lab")}</h1>
       <div className="filters">
         {labs.map((x, j) => (
           <button
@@ -45,15 +47,15 @@ export default function Lab() {
               pick(0);
             }}
           >
-            {x}
+            {t(x)}
           </button>
         ))}
       </div>
       <article className="study" key={tab + "-" + i}>
-        <h3>{labs[tab]}</h3>
+        <h3>{t(labs[tab])}</h3>
         {tab === 0 && (
           <button className="soft mt-4" onClick={() => connect(!join)}>
-            {join ? "Hear separate words" : "Hear connected speech"}
+            {join ? t("Hear separate words") : t("Hear connected speech")}
           </button>
         )}
         {tab === 3 && (
@@ -72,7 +74,7 @@ export default function Lab() {
                 strokeWidth="5"
               />
             </svg>
-            <small>Illustrative pitch contour</small>
+            <small>{t("Illustrative pitch contour")}</small>
           </>
         )}
         <h2>
@@ -114,13 +116,13 @@ export default function Lab() {
         <Recorder />
         <div className="row">
           <small>
-            Example {i + 1} / {samples[tab].length}
+            {t("Example")} {i + 1} / {samples[tab].length}
           </small>
           <button
             className="primary"
             onClick={() => pick((i + 1) % samples[tab].length)}
           >
-            Next example
+            {t("Next example")}
           </button>
         </div>
       </article>

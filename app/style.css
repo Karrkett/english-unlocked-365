@@ -887,3 +887,66 @@ audio {
     transition: none !important;
   }
 }
+.languages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #eff2fc;
+  border-radius: 12px;
+}
+.languages button {
+  font-size: 13px;
+  font-weight: 800;
+  min-width: 39px;
+  height: 34px;
+  justify-content: center;
+  color: #506080;
+  border-radius: 9px;
+}
+.languages button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
+html:lang(th) body {
+  font-family: "Manrope Variable", "Noto Sans Thai", "Thonburi", sans-serif;
+}
+html:lang(th) :is(h1, h3, header strong, aside label) {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+html:lang(th) .stats p {
+  font-size: 14px;
+}
+html:lang(th) .study h2 {
+  letter-spacing: normal;
+}
+@media (max-width: 1080px) {
+  .date {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  header,
+  header .ml-auto {
+    gap: 7px;
+  }
+  header strong {
+    font-size: 15px;
+  }
+  .languages button {
+    min-width: 35px;
+  }
+  html:lang(th) .stats p {
+    font-size: 12px;
+  }
+  html:lang(th) .stats small {
+    font-size: 11px;
+  }
+  html:lang(th) .hero .meta {
+    font-size: 12px;
+  }
+  html:lang(th) .hero .badge {
+    font-size: 12px;
+  }
+}

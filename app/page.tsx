@@ -1,4 +1,6 @@
 "use client";
+import { useLanguage, LanguageSwitch } from "./i18n";
+
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -54,7 +56,8 @@ const routes = [
   "lab",
   "settings",
 ];
-const day = (id: number) => "Day " + String(id + 1).padStart(2, "0");
+const formatDay = (t: (s: string) => string, id: number) =>
+  t("Day") + " " + String(id + 1).padStart(2, "0");
 const link = (id: number) => (id < 365 ? "#lessons/" + id : "#scenes/" + id);
 const toggle = <T,>(a: T[], v: T) =>
   a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
@@ -80,6 +83,10 @@ const filmSteps = [
 ];
 type Update = (patch: Partial<State>, active?: boolean) => void;
 export default function App() {
+  const { lang, t } = useLanguage();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const [state, set] = useState<State>(),
     [hash, route] = useState(""),
     [menu, open] = useState(false),
@@ -106,7 +113,9 @@ export default function App() {
   }, []);
   if (!state)
     return (
-      <div className="p-12 animate-pulse">Loading your learning space…</div>
+      <div className="p-12 animate-pulse">
+        {t("Loading your learning space…")}
+      </div>
     );
   const s = state;
   const update: Update = (patch, active = false) => {
@@ -144,7 +153,7 @@ export default function App() {
         onClick={() => open(false)}
       >
         <Icon />
-        {pages[i]}
+        {t(pages[i])}
       </a>
     );
   }
@@ -153,7 +162,7 @@ export default function App() {
     <div className={menu ? "opened" : ""}>
       {menu && (
         <button
-          aria-label="Close menu"
+          aria-label={t("Close menu")}
           className="scrim"
           onClick={() => open(false)}
         />
@@ -169,9 +178,9 @@ export default function App() {
             Unlocked <em>365</em>
           </span>
         </a>
-        <label>Menu</label>
+        <label>{t("Menu")}</label>
         {[0, 1, 2, 3].map(nav)}
-        <label>Practice</label>
+        <label>{t("Practice")}</label>
         {[4, 5].map(nav)}
         <div className="mt-auto" />
         {nav(6)}
@@ -179,7 +188,7 @@ export default function App() {
           <b>{s.name[0].toUpperCase()}</b>
           <span>
             {s.name}
-            <small>English learner</small>
+            <small>{t("English learner")}</small>
           </span>
           <ChevronRight className="ml-auto" />
         </a>
@@ -189,23 +198,27 @@ export default function App() {
           <button
             className="mobile"
             onClick={() => open(!menu)}
-            aria-label="Open navigation"
+            aria-label={t("Open navigation")}
           >
             <Menu />
           </button>
-          <strong>{pages[p]}</strong>
+          <strong>{t(pages[p])}</strong>
           <div className="ml-auto flex items-center gap-4">
+            <LanguageSwitch />
             <span className="date">
               <CalendarDays />
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
+              {new Date().toLocaleDateString(
+                lang === "th" ? "th-TH" : "en-US",
+                {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                },
+              )}
             </span>
             <button
               className="bell"
-              aria-label="Notifications"
+              aria-label={t("Notifications")}
               onClick={() => notify(!bell)}
             >
               <Bell />
@@ -213,30 +226,30 @@ export default function App() {
           </div>
           {bell && (
             <article className="notice">
-              <h3>Today's practice</h3>
+              <h3>{t("Today's practice")}</h3>
               <a href={link(current.id)} onClick={() => notify(false)}>
-                {day(current.id)} · {current.line} →
+                {formatDay(t, current.id)} · {current.line} →
               </a>
             </article>
           )}
         </header>
         <main key={hash} className={room ? "room" : ""}>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           {(p === 0 || p === 3) && (
             <>
               <h1>
                 {p === 0 ? (
                   <>
-                    Welcome back, {s.name}! <span>👋</span>
+                    {t("Welcome back,")} {s.name}! <span>👋</span>
                   </>
                 ) : (
-                  "Learning progress"
+                  t("Learning progress")
                 )}
               </h1>
               <p>
                 {p === 0
-                  ? "Let’s keep building your English, one day at a time."
-                  : "Your journey across all four levels."}
+                  ? t("Let’s keep building your English, one day at a time.")
+                  : t("Your journey across all four levels.")}
               </p>
               {!p && (
                 <section className="hero">
@@ -251,20 +264,20 @@ export default function App() {
                     <div className="flex items-center gap-3">
                       <span className="badge">
                         <i />
-                        Today's lesson
+                        {t("Today's lesson")}
                       </span>
-                      <strong>{day(current.id)} / 365</strong>
+                      <strong>{formatDay(t, current.id)} / 365</strong>
                     </div>
                     <h2>{current.line}</h2>
                     <div className="meta">
                       <Headphones />
-                      {current.category}
+                      {t(current.category)}
                       <span /> <Clock3 />
-                      10 min
+                      {t("10 min")}
                     </div>
                     <a className="cta" href={link(current.id)}>
                       <Play size={17} fill="currentColor" />
-                      Continue Learning
+                      {t("Continue Learning")}
                       <ArrowRight />
                     </a>
                   </div>
@@ -273,32 +286,32 @@ export default function App() {
               <div className="stats">
                 <Stat
                   icon={Flame}
-                  label="Learning streak"
+                  label={t("Learning streak")}
                   value={streak}
-                  unit={streak === 1 ? "day" : "days"}
+                  unit={t(streak === 1 ? "day" : "days")}
                 />
                 <Stat
                   icon={Target}
-                  label="Course progress"
+                  label={t("Course progress")}
                   value={percent + "%"}
-                  unit={count + " / 365 lessons"}
+                  unit={count + " / 365 " + t("lessons")}
                   percent={percent}
                 />
                 <Stat
                   icon={Layers}
-                  label="Vocabulary"
+                  label={t("Vocabulary")}
                   value={s.learned.length}
-                  unit="words learned"
+                  unit={t("words learned")}
                 />
               </div>
               <div className="panels">
                 <Activity s={s} />
                 <article>
                   <div className="row">
-                    <h3>{p ? "Practice summary" : "Up next"}</h3>
+                    <h3>{t(p ? "Practice summary" : "Up next")}</h3>
                     {!p && (
                       <a className="more" href="#lessons">
-                        View all <ArrowRight />
+                        {t("View all")} <ArrowRight />
                       </a>
                     )}
                   </div>
@@ -320,7 +333,7 @@ export default function App() {
                           s.saved.length + " / " + s.hard.length,
                       }).map(([k, v]) => (
                         <div key={k} className="row py-2">
-                          {k}
+                          {t(k)}
                           <b>{v}</b>
                         </div>
                       ))
@@ -331,20 +344,20 @@ export default function App() {
               </div>
               {p ? (
                 <article>
-                  <h3>Quiz scores</h3>
+                  <h3>{t("Quiz scores")}</h3>
                   {s.done.length
                     ? s.done.map((i) => (
                         <a className="row py-3" href={link(i)} key={i}>
-                          {lessons[i]?.line || scenes[i - 365]?.title}
+                          {lessons[i]?.line || t(scenes[i - 365]?.title)}
                           <b>{s.scores[i]}%</b>
                         </a>
                       ))
-                    : "Finish a quiz to see scores here."}
+                    : t("Finish a quiz to see scores here.")}
                 </article>
               ) : (
                 <a href="#scenes" className="feature">
                   <Clapperboard />
-                  Cinematic Visual Listening
+                  {t("Cinematic Visual Listening")}
                   <ArrowRight className="ml-auto" />
                 </a>
               )}
@@ -358,7 +371,7 @@ export default function App() {
           {p === 5 && <Lab />}
           {p === 6 && (
             <article>
-              <h1>Settings</h1>
+              <h1>{t("Settings")}</h1>
               <form
                 className="flex gap-2 flex-wrap my-5"
                 onSubmit={(e) => {
@@ -373,24 +386,27 @@ export default function App() {
                 }}
               >
                 <input
-                  aria-label="Name"
+                  aria-label={t("Name")}
                   name="name"
                   required
                   maxLength={20}
                   defaultValue={s.name}
                 />
-                <button className="primary">Save name</button>
+                <button className="primary">{t("Save name")}</button>
               </form>
               <p>
-                Progress is stored on this device. The first visit includes
-                example activity. Audio uses browser speech synthesis.
+                {t(
+                  "Progress is stored on this device. The first visit includes example activity. Audio uses browser speech synthesis.",
+                )}
               </p>
               <button
                 className="soft mt-4"
                 onClick={() => {
                   if (
                     confirm(
-                      "Clear all activity, scores and saved words on this device?",
+                      t(
+                        "Clear all activity, scores and saved words on this device?",
+                      ),
                     )
                   ) {
                     update({ ...initial(), name: s.name });
@@ -398,7 +414,7 @@ export default function App() {
                   }
                 }}
               >
-                Reset progress and start Day 01
+                {t("Reset progress and start Day 01")}
               </button>
             </article>
           )}
@@ -434,6 +450,7 @@ function Stat({
   );
 }
 function LessonRow({ l, s }: { l: (typeof lessons)[number]; s: State }) {
+  const { t } = useLanguage();
   const Icon = [Headphones, AudioLines, BookOpen, Mic][l.id % 4];
   return (
     <a href={link(l.id)} className="lesson">
@@ -441,7 +458,7 @@ function LessonRow({ l, s }: { l: (typeof lessons)[number]; s: State }) {
         <Icon />
       </b>
       <div>
-        <small>{day(l.id)}</small>
+        <small>{formatDay(t, l.id)}</small>
         {l.line}
       </div>
       {s.done.includes(l.id) ? <Check /> : <ChevronRight />}
@@ -449,6 +466,7 @@ function LessonRow({ l, s }: { l: (typeof lessons)[number]; s: State }) {
   );
 }
 function Activity({ s }: { s: State }) {
+  const { lang, t } = useLanguage();
   const [week, set] = useState(0),
     days = Array.from({ length: 7 }, (_, i) => date(i - 6 - week * 7)),
     max = Math.max(4, ...days.map((d) => s.activity[d] || 0)),
@@ -456,16 +474,16 @@ function Activity({ s }: { s: State }) {
   return (
     <article>
       <div className="row">
-        <h3>Weekly activity</h3>
+        <h3>{t("Weekly activity")}</h3>
         <select
-          aria-label="Activity period"
+          aria-label={t("Activity period")}
           onChange={(e) => set(+e.target.value)}
         >
-          <option value="0">Last 7 days</option>
-          <option value="1">Previous 7</option>
+          <option value="0">{t("Last 7 days")}</option>
+          <option value="1">{t("Previous 7")}</option>
         </select>
       </div>
-      <small>Practice steps</small>
+      <small>{t("Practice steps")}</small>
       <div className="chart">
         {[4, 3, 2, 1, 0].map((v) => (
           <div key={v}>{v * step}</div>
@@ -480,8 +498,8 @@ function Activity({ s }: { s: State }) {
                 }}
               />
               <small>
-                {new Date(d + "T12:00").toLocaleDateString("en", {
-                  weekday: "short",
+                {new Date(d + "T12:00").toLocaleDateString(lang, {
+                  weekday: lang === "th" ? "narrow" : "short",
                 })}
               </small>
             </span>
@@ -493,6 +511,7 @@ function Activity({ s }: { s: State }) {
 }
 type Props = { s: State; update: Update };
 function Library({ p, s, update }: Props & { p: number }) {
+  const { t } = useLanguage();
   const [query, search] = useState(""),
     [cat, filter] = useState(""),
     [level, difficulty] = useState(""),
@@ -512,7 +531,9 @@ function Library({ p, s, update }: Props & { p: number }) {
         l.word,
         l.meaning,
         l.category,
-        "title" in l ? l.title : day(l.id),
+        t(l.category),
+        "title" in l ? t(l.title) : "Day " + String(l.id + 1).padStart(2, "0"),
+        "title" in l ? l.title : formatDay(t, l.id),
         l.reply,
       ]
         .join(" ")
@@ -530,46 +551,61 @@ function Library({ p, s, update }: Props & { p: number }) {
     index = Math.min(page, Math.max(0, Math.ceil(results.length / size) - 1));
   return (
     <>
-      <h1>{film ? "Cinematic Visual Listening" : pages[p]}</h1>
+      <h1>{film ? t("Cinematic Visual Listening") : t(pages[p])}</h1>
       <p>
         {film
-          ? "Listen to original scenes, uncover the dialogue and shadow each line."
+          ? t(
+              "Listen to original scenes, uncover the dialogue and shadow each line.",
+            )
           : vocab
-            ? "Build your personal review deck. Pronunciation uses speech synthesis."
-            : "365 daily lessons across four levels."}
+            ? t(
+                "Build your personal review deck. Pronunciation uses speech synthesis.",
+              )
+            : t("365 daily lessons across four levels.")}
       </p>
       <div className="filters" onChange={() => go(0)}>
         <input
           type="search"
-          placeholder="Search…"
-          aria-label="Search"
+          placeholder={t("Search…")}
+          aria-label={t("Search")}
           onChange={(e) => search(e.target.value)}
         />
-        <select aria-label="Category" onChange={(e) => filter(e.target.value)}>
-          <option value="">{p === 1 ? "All levels" : "All categories"}</option>
+        <select
+          aria-label={t("Category")}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">
+            {p === 1 ? t("All levels") : t("All categories")}
+          </option>
           {Array.from(new Set(data.map((l) => l.category))).map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {t(c)}
+            </option>
           ))}
         </select>
         {film && (
           <select
-            aria-label="Difficulty"
+            aria-label={t("Difficulty")}
             onChange={(e) => difficulty(e.target.value)}
           >
-            <option value="">All difficulties</option>
+            <option value="">{t("All difficulties")}</option>
             {["B1", "B2", "C1"].map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {t(c)}
+              </option>
             ))}
           </select>
         )}
         {vocab && (
           <>
             <select
-              aria-label="Word status"
+              aria-label={t("Word status")}
               onChange={(e) => select(e.target.value)}
             >
               {["All", "Saved", "Learned", "Difficult"].map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {t(c)}
+                </option>
               ))}
             </select>
             <button
@@ -579,7 +615,7 @@ function Library({ p, s, update }: Props & { p: number }) {
                 go(0);
               }}
             >
-              {flash ? "List" : "Flashcards"}
+              {flash ? t("List") : t("Flashcards")}
             </button>
           </>
         )}
@@ -599,10 +635,10 @@ function Library({ p, s, update }: Props & { p: number }) {
               <img src={"./" + (l.id - 365) + ".jpg"} alt="" />
               <div>
                 <small>
-                  {l.category} · {l.level}
+                  {t(l.category)} · {l.level}
                 </small>
                 <h3>
-                  {l.title} {s.done.includes(l.id) && "✓"}
+                  {t(l.title)} {s.done.includes(l.id) && "✓"}
                 </h3>
                 {l.context}
               </div>
@@ -613,7 +649,7 @@ function Library({ p, s, update }: Props & { p: number }) {
         )}
       </div>
       {!results.length ? (
-        <article>No matches. Try a different search or filter.</article>
+        <article>{t("No matches. Try a different search or filter.")}</article>
       ) : (
         <div className="row my-6">
           <button
@@ -621,7 +657,7 @@ function Library({ p, s, update }: Props & { p: number }) {
             disabled={!index}
             onClick={() => go(index - 1)}
           >
-            Previous
+            {t("Previous")}
           </button>
           {index + 1} / {Math.ceil(results.length / size)}
           <button
@@ -629,7 +665,7 @@ function Library({ p, s, update }: Props & { p: number }) {
             disabled={(index + 1) * size >= results.length}
             onClick={() => go(index + 1)}
           >
-            Next
+            {t("Next")}
           </button>
         </div>
       )}
@@ -642,6 +678,7 @@ function Word({
   update,
   flash = false,
 }: Props & { l: (typeof words)[number]; flash?: boolean }) {
+  const { t } = useLanguage();
   const [show, reveal] = useState(!flash);
   return (
     <article>
@@ -656,7 +693,7 @@ function Word({
         </>
       ) : (
         <button className="soft my-4" onClick={() => reveal(true)}>
-          Reveal meaning
+          {t("Reveal meaning")}
         </button>
       )}
       <div className="flex flex-wrap gap-2">
@@ -671,7 +708,7 @@ function Word({
               onClick={() => update({ [k]: toggle(s[k], l.word) })}
             >
               <Icon />
-              {[active ? "Saved" : "Save", "Learned", "Difficult"][i]}
+              {t([active ? "Saved" : "Save", "Learned", "Difficult"][i])}
             </button>
           );
         })}
@@ -680,6 +717,7 @@ function Word({
   );
 }
 function Study({ id, s, update }: Props & { id: number }) {
+  const { t } = useLanguage();
   const scene = scenes[id - 365],
     l = scene || lessons[id],
     names = scene ? filmSteps : steps,
@@ -720,24 +758,28 @@ function Study({ id, s, update }: Props & { id: number }) {
   if (score !== null && s.done.includes(id) && !step)
     return (
       <article>
-        <h1>Practice complete · {score}%</h1>
+        <h1>
+          {t("Practice complete")} · {score}%
+        </h1>
         <a className="primary mt-5" href={scene ? "#scenes" : "#home"}>
-          Continue <ArrowRight />
+          {t("Continue")} <ArrowRight />
         </a>
       </article>
     );
   return (
     <div className="study">
       <a href={scene ? "#scenes" : "#lessons"}>
-        ← {scene ? "Cinematic Visual Listening" : "Lesson Library"}
+        ← {scene ? t("Cinematic Visual Listening") : t("Lesson Library")}
       </a>
       <div className="row mt-6">
-        <strong>{scene ? scene.title : day(id) + " · " + l.category}</strong>
+        <strong>
+          {scene ? t(scene.title) : formatDay(t, id) + " · " + t(l.category)}
+        </strong>
         <small>{step + 1} / 8</small>
       </div>
       <progress value={step + 1} max="8" />
       <section key={step}>
-        <h1>{names[step]}</h1>
+        <h1>{t(names[step])}</h1>
         {scene && (
           <>
             <div className="screen">
@@ -749,7 +791,7 @@ function Study({ id, s, update }: Props & { id: number }) {
         {step !== 7 && <Player line={full ? dialogue : l.line} />}
         {scene && step < 7 && (
           <button className="soft" onClick={() => toggleText(!visible)}>
-            {visible ? "Hide" : "Show"} transcript
+            {t(visible ? "Hide transcript" : "Show transcript")}
           </button>
         )}
         {scene && step === 1 && (
@@ -837,7 +879,7 @@ function Study({ id, s, update }: Props & { id: number }) {
               move(step - 1);
             }}
           >
-            Back
+            {t("Back")}
           </button>
           <button
             className="primary"
@@ -847,7 +889,7 @@ function Study({ id, s, update }: Props & { id: number }) {
               if (scene && [2, 4, 5].includes(step)) toggleText(true);
             }}
           >
-            {step === 7 ? "Mark complete" : "Next"}
+            {step === 7 ? t("Mark complete") : t("Next")}
             <ArrowRight />
           </button>
         </div>
@@ -878,6 +920,7 @@ function Quiz({
   id: number;
   finish: (n: number) => void;
 }) {
+  const { t } = useLanguage();
   const [answers, set] = useState<string[]>([]);
   return (
     <>
@@ -907,7 +950,8 @@ function Quiz({
       ))}
       {answers.filter(Boolean).length === 2 && (
         <h3>
-          Score · {items.filter((x, j) => answers[j] === x[1]).length} / 2
+          {t("Score")} · {items.filter((x, j) => answers[j] === x[1]).length} /
+          2
         </h3>
       )}
     </>

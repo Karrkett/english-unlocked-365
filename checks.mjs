@@ -10,6 +10,9 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.addInitScript(() =>
+    localStorage.setItem("unlocked-language", "en"),
+  );
   page.setDefaultTimeout(7000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();

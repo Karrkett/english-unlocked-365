@@ -46,10 +46,21 @@ With the server running, use `npm test` for responsive layouts, quizzes, flashca
 
 The headphone illustration was modeled and rendered for this project. The seven scene photographs are stored locally in the order listed in assets.txt and sourced from Unsplash under the [Unsplash License](https://unsplash.com/license). Dialogues are fictional. No movie scripts or movie audio are included.
 
+## Language
+
+The interface starts in Thai. The TH / EN control in the header saves the choice
+under unlocked-language on this browser. Practice sentences remain in English
+and lesson explanations remain in Thai. Run `node languages.mjs` with the same
+browser setup as the other tests to check both languages.
+
 ## GitHub Pages
 
-Run `npm run build:pages` on Linux or macOS to export the site under
-`/english-unlocked-365/`. Publish the contents of `out/`, including
-`.nojekyll`, to the root of the `gh-pages` branch. In Settings → Pages,
-choose Deploy from a branch, gh-pages and /(root). Rebuild and publish
-after changing main. Regular local builds continue to use the root URL.
+Every push to main, including edits made on GitHub and merged pull requests,
+runs Publish English Unlocked. It builds with Node 24 and publishes the resulting
+files to gh-pages. GitHub Pages serves the branch root. Keep that source setting
+and edit main only. Use Actions → Publish English Unlocked → Run workflow on main
+to retry manually. A failed build leaves the previously published site in place.
+
+For local verification use `npm run build:pages` and mount out/ under
+/english-unlocked-365/ on a static server. Set BASE_URL to the project URL
+without its trailing slash. Regular builds still use the root path.
