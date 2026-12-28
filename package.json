@@ -5,7 +5,8 @@
     "test": "node test.mjs",
     "build": "next build --webpack",
     "dev": "next dev",
-    "start": "next start"
+    "start": "next start",
+    "build:pages": "PAGES_BUILD=1 next build --webpack && touch out/.nojekyll"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

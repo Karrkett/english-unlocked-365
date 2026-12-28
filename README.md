@@ -45,3 +45,11 @@ With the server running, use `npm test` for responsive layouts, quizzes, flashca
 ## Media
 
 The headphone illustration was modeled and rendered for this project. The seven scene photographs are stored locally in the order listed in assets.txt and sourced from Unsplash under the [Unsplash License](https://unsplash.com/license). Dialogues are fictional. No movie scripts or movie audio are included.
+
+## GitHub Pages
+
+Run `npm run build:pages` on Linux or macOS to export the site under
+`/english-unlocked-365/`. Publish the contents of `out/`, including
+`.nojekyll`, to the root of the `gh-pages` branch. In Settings → Pages,
+choose Deploy from a branch, gh-pages and /(root). Rebuild and publish
+after changing main. Regular local builds continue to use the root URL.

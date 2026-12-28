@@ -8,7 +8,7 @@ export default function AppError({ reset }: { reset: () => void }) {
         <button className="primary" onClick={reset}>
           Try again
         </button>{" "}
-        <a href="/" className="soft">
+        <a href="./" className="soft">
           Dashboard
         </a>
       </article>

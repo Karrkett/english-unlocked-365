@@ -242,7 +242,7 @@ export default function App() {
                 <section className="hero">
                   <div className="art">
                     <Wave />
-                    <img src="/head.png" alt="" />
+                    <img src="./head.png" alt="" />
                     <b>✦</b>
                     <b>✦</b>
                     <b>✦</b>
@@ -596,7 +596,7 @@ function Library({ p, s, update }: Props & { p: number }) {
             />
           ) : "title" in l ? (
             <a key={l.id} href={link(l.id)}>
-              <img src={"/" + (l.id - 365) + ".jpg"} alt="" />
+              <img src={"./" + (l.id - 365) + ".jpg"} alt="" />
               <div>
                 <small>
                   {l.category} · {l.level}
@@ -741,7 +741,7 @@ function Study({ id, s, update }: Props & { id: number }) {
         {scene && (
           <>
             <div className="screen">
-              <img src={"/" + (id - 365) + ".jpg"} alt={scene.context} />
+              <img src={"./" + (id - 365) + ".jpg"} alt={scene.context} />
               <strong>{scene.context}</strong>
             </div>
           </>
