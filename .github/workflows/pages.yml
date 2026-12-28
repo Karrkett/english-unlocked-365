@@ -12,28 +12,47 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build:pages
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v6
         with:
-          path: out
+          name: static-site
+          path: out/
           include-hidden-files: true
-  deploy:
+          retention-days: 1
+  publish:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v7
+        with:
+          name: static-site
+          path: ${{ runner.temp }}/site
+      - name: Publish static files and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s "$RUNNER_TEMP/site/index.html"
+          rsync -a --delete --exclude=.git/ "$RUNNER_TEMP/site/" ./
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish $GITHUB_SHA"
+            git push origin HEAD:gh-pages
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
