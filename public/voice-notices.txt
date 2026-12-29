@@ -1,0 +1,12 @@
+English Unlocked 365 — audio and speech recognition
+
+Synthetic English examples generated with Piper (US English LJ Speech medium).
+Source model: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium
+Training data: https://keithito.com/LJ-Speech-Dataset/ (public domain).
+Pitch contours for the stress and intonation examples were edited with Praat.
+
+Vosk small US English model 0.15, Copyright 2020 Alpha Cephei Inc.
+https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+Redistributed as a gzip tar archive with the root folder renamed to model.
+Vosk Browser 0.0.8, Ciaran O'Reilly, https://github.com/ccoreilly/vosk-browser
+Both are licensed under Apache License 2.0. See vosk-LICENSE.txt.
