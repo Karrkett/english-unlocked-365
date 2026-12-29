@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /englishUnlocked365/{uid} {
+      function owns() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider in ['google.com','password'];
+      }
+      function valid() {
+        let doc = request.resource.data;
+        let s = doc.state;
+        return doc.keys().hasOnly(['state','rev']) && doc.rev is int
+          && s.name is string && s.name.size() > 0 && s.name.size() <= 50
+          && s.picture is string && s.picture.size() < 150000
+          && (s.picture == '' || s.picture.matches('data:image/jpeg;base64,[a-zA-Z0-9+/=]+'))
+          && s.ready == true && s.minutes is int && s.minutes >= 1 && s.minutes <= 180
+          && s.language in ['en','th'] && s.zone is string
+          && s.done is list && s.done.size() == s.done.toSet().size()
+          && s.steps is map && s.activity is map && s.scores is map
+          && s.saved is list && s.hard is list && s.learned is list
+          && s.listened is list && s.spoken is list;
+      }
+      allow get: if owns();
+      allow create: if owns() && valid() && request.resource.data.rev == 1;
+      allow update: if owns() && valid() && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if owns() && request.auth.token.auth_time > (request.time.toMillis() - 300000) * 0.001;
+    }
+  }
+}

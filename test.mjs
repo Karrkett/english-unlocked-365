@@ -1,3 +1,4 @@
+import { base, enroll } from "./firebase-test.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -9,16 +10,15 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("unlocked-language", "en"),
   );
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(40000);
   page.on("pageerror", (e) => console.log(e));
   const visit = async (hash) => {
-    await page.goto(
-      (process.env.BASE_URL || "http://localhost:3000") + "/#" + hash,
-    );
+    await page.goto(base.slice(0, -1) + "/#" + hash);
     await page.waitForTimeout(450);
   };
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
+  await enroll(page);
   for (const width of [1400, 390, 320, 820]) {
     await page.setViewportSize({ width, height: 920 });
     await visit("home");
@@ -59,10 +59,8 @@ try {
   }
   await page.reload();
   await page.waitForSelector("aside");
-  const s = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("unlocked-guest-v2")),
-  );
-  assert(s.done.includes(365) && s.saved.includes("wrap up"));
+  await visit("progress");
+  await page.getByText("1 / 365 lessons", { exact: true }).waitFor();
   await visit("vocabulary");
   await click("Flashcards");
   await click("Reveal meaning");

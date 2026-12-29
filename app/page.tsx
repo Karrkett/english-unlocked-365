@@ -29,7 +29,7 @@ import { lessons, levels, scenes, words } from "./data";
 import { State, date } from "./store";
 import {
   SessionGate,
-  Access,
+
   Profile,
   ImportGuest,
   Plan,
@@ -94,7 +94,7 @@ type Update = (patch: Partial<State>, active?: boolean) => void;
 export default function App() {
   return (
     <SessionGate>
-      {(uid) => <Workspace key={uid || "guest"} uid={uid} />}
+      {(uid) => <Workspace key={uid} uid={uid} />}
     </SessionGate>
   );
 }
@@ -137,29 +137,6 @@ function Workspace({ uid }: { uid: string }) {
       </main>
     );
   const s = state;
-  const resume =
-    s.last !== null
-      ? link(s.last)
-      : s.done.length
-        ? link(lessons.find((l) => !s.done.includes(l.id))?.id ?? 0)
-        : undefined;
-  if (!uid && problem)
-    return (
-      <main>
-        {alert}
-        <Access path="login" />
-      </main>
-    );
-  if (
-    !uid &&
-    !["lessons", "scenes", "lab", "vocabulary"].includes(hash.split("/")[0])
-  )
-    return (
-      <>
-        {alert}
-        <Access key={hash} path={hash} resume={resume} />
-      </>
-    );
   if (uid && blocked)
     return (
       <main>
@@ -231,7 +208,7 @@ function Workspace({ uid }: { uid: string }) {
         {[4, 5].map(nav)}
         <div className="mt-auto" />
         {nav(6)}
-        <a href={uid ? "#settings" : "#login"} className="profile">
+        <a href="#settings" className="profile">
           {s.picture ? (
             <img className="avatar" alt="" src={s.picture} />
           ) : (
@@ -288,22 +265,6 @@ function Workspace({ uid }: { uid: string }) {
         <main key={hash} className={room ? "room" : ""}>
           {alert}
           {saving && <small role="status">{tr("กำลังบันทึก…", "Saving…")}</small>}
-          {!uid && (
-            <div className="guestbar">
-              <span>
-                {problem
-                  ? tr("ยังไม่ได้บันทึก", "Not saved")
-                  : tr(
-                      "ทดลองเรียน · บันทึกในเบราว์เซอร์นี้เท่านั้น",
-                      "Guest practice · Saved in this browser only",
-                    )}
-              </span>
-              {resume && !detail && (
-                <a href={resume}>{tr("เรียนต่อ", "Resume")}</a>
-              )}
-              <a href="#login">{tr("เข้าสู่ระบบ", "Sign in")}</a>
-            </div>
-          )}
           {(p === 0 || p === 3) && (
             <>
               <h1>
@@ -324,8 +285,8 @@ function Workspace({ uid }: { uid: string }) {
                 <>
                   <Plan s={s} />
                   <ImportGuest s={s} save={update} pending={saving} />
-                  {resume && s.last !== null && s.last >= 365 && (
-                    <a className="more" href={resume}>
+                  {s.last !== null && s.last >= 365 && (
+                    <a className="more" href={link(s.last!)}>
                       {tr("ฝึกฉากเดิมต่อ", "Resume scene")} ·{" "}
                       {t(scenes[s.last - 365]?.title)}
                     </a>

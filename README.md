@@ -11,9 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. For a production build use `npm run build` followed by `npm start`. No accounts or environment variables are required.
-
-Guest practice is available without configuration. Use the large practice button or open #lessons, #scenes, #vocabulary or #lab. Home, dashboard statistics, progress and settings require a verified account. If the backend is missing, registration and sign-in are disabled with a configuration notice. A local browser save is required for guest practice.
+Open http://localhost:3000 after configuring Firebase below. Without configuration the login screen is disabled. Every route requires a verified account, including lesson and scene links. Public GitHub Pages files contain the course content. Login controls the UI and Firestore rules secure private learning data.
 
 New accounts start at Day 01 with no activity. Each forward step adds one activity count on the local calendar date of the configured IANA timezone. Going back and replaying can add practice steps, while completion counts distinct lessons. The streak runs from today or yesterday. Changing timezone affects future dates. Listening counts distinct lessons or scenes where synthesized playback started. Speaking counts distinct activities with a recording. These counters do not measure fluency. Quiz reports use each completed activity's latest score.
 
@@ -36,36 +34,19 @@ Browser speech synthesis requires an available English voice. The waveform is de
 
 In app/data.ts append a pipe-delimited scene with the same columns as the samples. Append its matching zero-based JPEG to public. Keep existing rows in place because their positions supply stable progress IDs starting at 365. The UI filters locally, paginates six scenes at a time and renders only the current page. For a remote catalog, use the indexed scenes table in schema.sql, preserve IDs, select published rows in ID order and apply search and category filters before requesting each range. Keep licensed audio in storage and use audio_path for the reference. The current player uses synthesis.
 
-## Connect Supabase
+## Firebase Spark setup
 
-1. Create or select a Supabase project. Apply supabase/migrations/202612280001_learners.sql once in the project SQL editor or use Supabase migrations. The older schema.sql is not the account schema. No service key or Edge Function is needed.
-2. Copy .env.example to .env.local. Set NEXT_PUBLIC_SUPABASE_URL to the project API URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to the **publishable** key. Keep all private keys, client secrets and database passwords out of Git, Actions variables and browser code. Restart Next after any changes.
-3. Under Authentication → URL Configuration set Site URL to https://karrkett.github.io/english-unlocked-365/ and add the exact site URL plus https://karrkett.github.io/english-unlocked-365/?reset=1 to Redirect URLs. For development also add http://localhost:3000/ and http://localhost:3000/?reset=1 or the equivalent URL with your chosen local port. Keep the trailing slash. Use a dedicated HTTPS domain for stronger origin isolation if other repositories publish pages on the same host.
-4. Enable the Email provider, Confirm email and a minimum eight-character password. Configure production SMTP, rate limits and the default ConfirmationURL links in signup and recovery templates. Open verification and password reset emails in the browser that started the PKCE flow. The application calls resetPasswordForEmail and then updateUser in the recovery session.
-5. For GitHub Pages set the four public names from .env.example under Repository Settings → Secrets and variables → Actions → Variables. Changing variables alone does not trigger a build. Run Publish English Unlocked on main after setting them. All NEXT_PUBLIC values are visible to visitors.
-6. Register a test account. Complete the optional three-question placement check or pick a starting level. Placement is an informal suggestion and never marks lessons complete. Profile photos are cropped locally to a 160px JPEG stored in the private profile row.
+1. Create a dedicated Spark project without linking Cloud Billing. Register a Web app. Skip Hosting, Storage, Functions and Analytics. Check [Spark terms](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) and [Firestore limits](https://firebase.google.com/docs/firestore/quotas). Exceeding a free quota can interrupt saves. Stay on Spark to avoid usage charges.
+2. Enable Authentication → Google (select support email) and Email/Password. Add karrkett.github.io and any local test hostname under Authorized domains. Use the default Firebase-hosted email action handlers. Verification and reset emails include a return link to the app. Check spam and delivery quotas.
+3. Create the default Firestore Native database in production mode. Publish firestore.rules via the Rules tab in that dedicated database before opening access. These rules deny all other collections. Do not overwrite unrelated project rules. No SQL setup is needed. Historical Supabase files are unused.
+4. Copy .env.example to .env.local and fill in the four public Firebase Web SDK values. Set matching GitHub Actions repository variables before merging to main. Rebuild after changes. Never include service account keys, OAuth secrets or private tokens.
+5. Test both providers on the authorized domain, including denied consent, verification, logout and a second device. Use separate browser profiles on shared computers.
 
-### Google and LINE
+Each verified learner owns one englishUnlocked365/{uid} document. Transactions guard revisions and the live listener restores progress. On conflict, reload and repeat the unsaved action. Wait for saves before leaving. The 1 MiB document limit includes the compressed profile photo. Split history into subcollections before adding unbounded events. Reset keeps preferences. Deleting an account requires recent login and removes the document before deleting the Firebase identity. These operations are separate. If identity deletion fails, sign in again and retry.
 
-Use the Supabase Auth callback URL displayed by your project, normally https://PROJECT_REF.supabase.co/auth/v1/callback, as the provider redirect URI. Supabase then redirects to the application. Never send a provider secret to the frontend.
+## Local verification
 
-- **Google**. Create a Web application OAuth client in Google Cloud, configure consent and test users, allow the callback above, then enter client ID and secret in Supabase Authentication → Providers → Google. Enable it and set NEXT_PUBLIC_GOOGLE_ENABLED=true.
-- **LINE**. Create a LINE Login web channel, register that callback, request email access, enable OpenID Connect and grant the test account access. In Supabase Auth add a **custom OIDC** provider with identifier custom:line (enter line if the UI supplies the prefix). Set issuer https://access.line.me, discovery https://access.line.me/.well-known/openid-configuration, client ID to channel ID and client secret to channel secret. Enable PKCE S256 and request openid profile email. Require a usable email and retain signature, nonce and issuer validation. Confirm that the project supports custom OIDC and LINE's ES256 ID tokens. If your project cannot support this configuration, keep NEXT_PUBLIC_LINE_ENABLED=false. Once configured, set it to true and rebuild. The button calls Supabase signInWithOAuth with the exact custom provider identifier.
-- Verify each provider in its own private browser window. Approve the consent screen, check the return URL, onboarding and the Supabase user identity, sign out and sign in again. Check that denying consent never reveals the dashboard. These flows need live provider credentials and cannot be certified by the email tests.
-
-### Data and sync
-
-Nine tables use foreign keys to auth.users, RLS and owner-only reads. Direct client writes are revoked. The transaction in save_learner verifies auth.uid(), checks a revision and upserts normalized data. Concurrent writes never silently replace a newer revision. If a conflict appears, reload and repeat unsaved changes. Wait for Saving to clear before closing the browser. Other devices refresh on focus or every 30 seconds while visible. A failed connection shows a retry warning. Guest data and account state use separate storage. Only the Supabase session and language preference persist locally for signed-in users.
-
-Progress reset clears the account's activities, scores, vocabulary and placement result but retains the profile. Account deletion requires confirmation and uses delete_own_account with a verified caller ID. Deleting auth.users cascades to all nine tables. This does not delete a Google or LINE identity. For a public rollout, consider requiring recent reauthentication for sensitive operations and configure Supabase abuse protection.
-
-## Verification
-
-With the server running, use `npm test` for responsive layouts, quizzes, flashcards and persistence. Run `node checks.mjs` for mobile navigation, search, pagination, transcript controls and recording with a simulated microphone. Tests open isolated Chromium contexts. Set CHROME to your Chromium executable if it differs from /usr/bin/chromium. BASE_URL overrides the local server address. Confirm real voice quality, microphone permissions and playback on target iOS hardware before release.
-
-Run `node curriculum.mjs` to validate counts, unique fields and Thai content. In a disposable migrated database with a privileged test role, run supabase/tests/isolation.sql using psql with ON_ERROR_STOP=1. The test rolls back its two users.
-
-For `node accounts.mjs`, use only a local disposable Supabase test instance. Serve the configured app at http://127.0.0.1:3555/ with that Site URL and recovery URL allowlisted, email confirmation enabled, and Mailpit HTTP API on 127.0.0.1:58025. The verification URL must use 127.0.0.1. The script creates and deletes temporary users, verifies email delivery, compares two browser contexts, checks initial counts, completion, restoration, import, reset and deletion. Do not point it at production.
+With Java 21 and Firebase CLI 14.27, run `firebase emulators:start --only auth,firestore --project demo-english365`. In another shell run `NEXT_PUBLIC_USE_EMULATORS=true npm run dev -- -H 127.0.0.1`. Use only disposable local emulator data. Set `export BASE_URL=http://127.0.0.1:3000` and CHROME to a Chromium executable. Run `node curriculum.mjs`, `node isolation.mjs`, `node accounts.mjs`, `npm test`, `node checks.mjs` and `node languages.mjs`. The Auth emulator intercepts email locally. Real Google consent and email delivery require a configured live project.
 
 ## Media
 

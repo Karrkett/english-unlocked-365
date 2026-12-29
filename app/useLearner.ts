@@ -1,13 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  initial,
-  State,
-  guest,
-  readAccount,
-  writeAccount,
-  date,
-  db,
-} from "./store";
+import { initial, State, writeAccount, date } from "./store";
+import { learner } from "./firebase";
+import { onSnapshot } from "firebase/firestore";
 import { setLanguage, useLanguage } from "./i18n";
 
 export function useLearner(uid: string) {
@@ -22,72 +16,43 @@ export function useLearner(uid: string) {
   const { lang } = useLanguage();
   const note = (thai: string, en: string) => (lang === "th" ? thai : en);
   useEffect(() => {
-    let disposed = false;
-    function apply(next: State) {
-      current.current = next;
-      set(next);
-    }
-    if (!uid) {
-      try {
-        const data = guest.load();
-        guest.save(data);
-        apply(data);
-      } catch {
-        warn(
-          note(
-            "บันทึกไม่ได้ กรุณาเปิดพื้นที่จัดเก็บในเบราว์เซอร์",
-            "Enable browser storage to save practice.",
-          ),
-        );
-        apply(initial());
-      }
-      return;
-    }
-    async function refresh() {
-      if (
-        pending.current ||
-        blocked.current ||
-        (document.hidden && current.current)
-      )
-        return;
-      try {
-        const first = !current.current;
-        if (!first) {
-          const result = await db!
-            .from("profiles")
-            .select("revision")
-            .eq("user_id", uid)
-            .maybeSingle();
-          if (result.error) throw result.error;
-          if (result.data?.revision === revision.current) {
-            if (!disposed && !blocked.current) warn("");
-            return;
-          }
-        }
-        const data = await readAccount(uid);
+    const off = onSnapshot(
+      learner(uid),
+      { includeMetadataChanges: true },
+      (snap) => {
         if (
-          disposed ||
+          snap.metadata.hasPendingWrites ||
+          snap.metadata.fromCache ||
           pending.current ||
-          blocked.current ||
-          data.rev < revision.current
+          blocked.current
         )
           return;
-        revision.current = data.rev;
-        if (data.state.ready) setLanguage(data.state.language);
-        apply(data.state);
+        const data = snap.data();
+        if ((data?.rev ?? 0) < revision.current) return;
+        const next: State = { ...initial(), ...data?.state };
+        revision.current = data?.rev ?? 0;
+        current.current = next;
+        if (next.ready) setLanguage(next.language);
+        set(next);
         warn("");
-      } catch {
-        if (!disposed)
-          warn(
-            note(
-              "เชื่อมต่อข้อมูลไม่ได้ ตรวจเครือข่ายและการติดตั้งฐานข้อมูล",
-              "Cannot sync. Check the network and database migration.",
-            ),
-          );
-      }
-    }
-    void refresh();
-    const timer = setInterval(refresh, 30000);
+      },
+      () =>
+        warn(
+          note(
+            "อ่านข้อมูลไม่ได้ ตรวจสิทธิ์ Firestore แล้วลองใหม่",
+            "Check Firestore permissions and retry.",
+          ),
+        ),
+    );
+    const timer = setTimeout(() => {
+      if (!current.current)
+        warn(
+          note(
+            "กำลังรอเครือข่าย กรุณาตรวจการเชื่อมต่อ",
+            "Waiting for the network. Check your connection.",
+          ),
+        );
+    }, 12000);
     const prevent = (e: BeforeUnloadEvent) => {
       if (pending.current || blocked.current) {
         e.preventDefault();
@@ -95,13 +60,9 @@ export function useLearner(uid: string) {
       }
     };
     window.addEventListener("beforeunload", prevent);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
     return () => {
-      disposed = true;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      off();
+      clearTimeout(timer);
       window.removeEventListener("beforeunload", prevent);
     };
   }, [uid]);
@@ -119,21 +80,6 @@ export function useLearner(uid: string) {
     }
     current.current = next;
     set(next);
-    if (!uid) {
-      try {
-        guest.save(next);
-        warn("");
-        after?.();
-      } catch {
-        warn(
-          note(
-            "ยังไม่ได้บันทึก อย่าปิดหน้านี้ กรุณาเปิดพื้นที่จัดเก็บ",
-            "Not saved. Keep this tab open and enable storage.",
-          ),
-        );
-      }
-      return;
-    }
     pending.current++;
     busy(true);
     queue.current = queue.current.then(async () => {

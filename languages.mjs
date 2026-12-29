@@ -1,21 +1,24 @@
+import { base, enroll } from "./firebase-test.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
-const url = (process.env.BASE_URL || "http://localhost:3000") + "/";
+const url = base.slice(0, -1) + "/";
 try {
   const page = await browser.newPage();
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(40000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const change = async (code) => {
     await page.getByRole("button", { name: code, exact: true }).click();
     await page.waitForSelector("html[lang=" + code.toLowerCase() + "]");
   };
-  await page.goto(url);
-  await page.getByText("ลองเรียนโดยไม่สมัคร", { exact: true }).waitFor();
+  await page.addInitScript(() =>
+    localStorage.setItem("unlocked-language", "en"),
+  );
+  await enroll(page);
   for (const width of [320, 390, 820, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of [

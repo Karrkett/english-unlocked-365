@@ -7,159 +7,124 @@ import {
   Check,
   ShieldCheck,
   Clock3,
-  Clapperboard,
-  BookOpen,
-  Layers,
 } from "lucide-react";
-import {
-  db,
-  providers,
-  guest,
-  hasWork,
-  combine,
-  progress,
-  State,
-} from "./store";
+import { guest, hasWork, combine, progress, State } from "./store";
 import { LanguageSwitch, useLanguage } from "./i18n";
-import type { Session } from "@supabase/supabase-js";
 
 function useText() {
   const { lang } = useLanguage();
   return (th: string, en: string) => (lang === "th" ? th : en);
 }
+import { auth, learner } from "./firebase";
+import { deleteDoc } from "firebase/firestore";
+import {
+  User,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut,
+  deleteUser,
+} from "firebase/auth";
+
 export function SessionGate({
   children,
 }: {
   children: (uid: string) => React.ReactNode;
 }) {
-  const [session, setSession] = useState<Session | null>(),
-    [recovery, recover] = useState(false),
-    [message, msg] = useState("");
   const tr = useText();
-  useEffect(() => {
-    if (!db) {
-      setSession(null);
-      return;
-    }
-    const params = new URLSearchParams(location.search);
-    if (params.has("error") || location.hash.includes("error_description="))
-      msg(tr("ลิงก์หมดอายุหรือเข้าสู่ระบบไม่สำเร็จ", "Invalid link or sign-in failed."));
-    const { data } = db.auth.onAuthStateChange((event, s) => {
-      setSession(s);
-      if (event === "PASSWORD_RECOVERY" || (s && params.get("reset") === "1"))
-        recover(true);
-      if (event === "SIGNED_OUT") {
-        recover(false);
-        location.hash = "login";
-      }
-      if (s && ["#login", "#register", "#forgot"].includes(location.hash))
-        location.hash = "home";
-    });
-    db.auth.getSession().then(({ data, error }) => {
-      if (error) msg(error.message);
-      setSession(data.session);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-  if (session === undefined)
-    return (
-      <div className="p-8">{tr("กำลังตรวจสอบบัญชี…", "Checking session…")}</div>
-    );
-  if (recovery && session)
-    return (
-      <Access
-        path="reset"
-        finish={() => {
-          history.replaceState(null, "", location.pathname);
-          location.reload();
-        }}
-      />
-    );
-  return (
-    <>
-      {message && <p role="alert">{message}</p>}
-      {children(session?.user.id || "")}
-    </>
-  );
-}
-export function Access({
-  path,
-  finish,
-  resume,
-}: {
-  path: string;
-  finish?: () => void;
-  resume?: string;
-}) {
-  const tr = useText();
-  const register = path === "register",
-    forgot = path === "forgot",
-    reset = path === "reset";
-  const [info, msg] = useState(""),
+  const [user, set] = useState<User | null>(),
+    [path, route] = useState(""),
+    [info, message] = useState(""),
     [busy, wait] = useState(false);
-  const title = register
-    ? tr("สมัครสมาชิก", "Create account")
+  useEffect(() => {
+    const change = () => {
+      route(location.hash);
+      message("");
+    };
+    change();
+    window.addEventListener("hashchange", change);
+    const off = auth
+      ? onAuthStateChanged(auth, (u) => {
+          if (
+            u?.emailVerified &&
+            ["#register", "#forgot", "#login"].includes(location.hash)
+          )
+            location.hash = "home";
+          set(u);
+        })
+      : undefined;
+    if (!auth) set(null);
+    return () => {
+      off?.();
+      window.removeEventListener("hashchange", change);
+    };
+  }, []);
+  if (user === undefined)
+    return <p className="p-10">{tr("กำลังโหลด…", "Loading…")}</p>;
+  if (user?.emailVerified) return children(user.uid);
+  const register = path === "#register",
+    forgot = path === "#forgot";
+  const title = user
+    ? tr("ยืนยันอีเมล", "Verify email")
     : forgot
-      ? tr("ขอลิงก์ตั้งรหัสใหม่", "Reset password")
-      : reset
-        ? tr("ตั้งรหัสผ่านใหม่", "New password")
+      ? tr("รีเซ็ตรหัสผ่าน", "Reset password")
+      : register
+        ? tr("สร้างบัญชี", "Create account")
         : tr("เข้าสู่ระบบ", "Sign in");
-  async function perform(form?: FormData, provider?: "google" | "line") {
-    if (!db || busy) return;
+  async function perform(data?: FormData, resend = false) {
+    if (!auth || busy) return;
     wait(true);
-    msg("");
+    message("");
+    const options = { url: location.origin + location.pathname };
     try {
-      const redirectTo = location.origin + location.pathname;
-      const email = String(form?.get("email") || "").trim(),
-        password = String(form?.get("password") || "");
-      if (provider) {
-        const { error } = await db.auth.signInWithOAuth({
-          provider: provider === "line" ? "custom:line" : "google",
-          options: {
-            redirectTo,
-            scopes:
-              provider === "line"
-                ? "openid profile email"
-                : "openid email profile",
-          },
-        });
-        if (error) throw error;
-      } else if (reset) {
-        const { error } = await db.auth.updateUser({ password });
-        if (error) throw error;
-        finish?.();
-      } else if (forgot) {
-        const { error } = await db.auth.resetPasswordForEmail(email, {
-          redirectTo: redirectTo + "?reset=1",
-        });
-        if (error) throw error;
-        msg(
-          tr(
-            "หากมีบัญชีนี้ โปรดเปิดลิงก์ในอีเมลด้วยเบราว์เซอร์เดิม",
-            "If registered, open your reset email in this browser.",
-          ),
-        );
-      } else if (register) {
-        const { data, error } = await db.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: redirectTo },
-        });
-        if (error) throw error;
-        if (!data.session)
-          msg(
-            tr(
-              "ตรวจอีเมลและเปิดลิงก์ยืนยันในเบราว์เซอร์นี้",
-              "Check your email and verify in this browser.",
-            ),
+      auth.languageCode = tr("th", "en");
+      if (user) {
+        if (resend) {
+          await sendEmailVerification(user, options);
+          message(tr("ส่งแล้ว", "Sent"));
+        } else {
+          await user.reload();
+          await user.getIdToken(true);
+          if (user.emailVerified) location.reload();
+          else message(tr("ยังไม่ได้ยืนยัน", "Email not verified yet"));
+        }
+      } else if (!data) await signInWithPopup(auth, new GoogleAuthProvider());
+      else {
+        const email = String(data.get("email")).trim(),
+          pass = String(data.get("password"));
+        if (forgot) {
+          await sendPasswordResetEmail(auth, email, options);
+          message(
+            tr("ถ้ามีบัญชีนี้ โปรดตรวจอีเมล", "If registered, check your email."),
           );
-      } else {
-        const { error } = await db.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        } else if (register) {
+          const result = await createUserWithEmailAndPassword(
+            auth,
+            email,
+            pass,
+          );
+          await sendEmailVerification(result.user, options);
+        } else await signInWithEmailAndPassword(auth, email, pass);
       }
     } catch (e) {
-      msg(
-        e instanceof Error ? e.message : tr("เชื่อมต่อไม่ได้", "Connection failed"),
+      const code = (e as { code?: string }).code;
+      message(
+        [
+          "auth/unauthorized-domain",
+          "auth/operation-not-allowed",
+          "auth/configuration-not-found",
+        ].includes(code || "")
+          ? tr(
+              "ผู้ดูแลต้องเปิดวิธีเข้าสู่ระบบและอนุญาตโดเมนใน Firebase",
+              "Enable this provider and authorize this domain in Firebase.",
+            )
+          : tr("ตรวจข้อมูลแล้วลองอีกครั้ง", "Check your details and retry.") +
+              " " +
+              (code || ""),
       );
     } finally {
       wait(false);
@@ -190,196 +155,113 @@ export function Access({
                 "Daily conversations with Thai explanations",
               )}
             </div>
-            {!reset && (
-              <a className="cta" href={resume || "#lessons"}>
-                {resume
-                  ? tr("เรียนต่อบนเครื่องนี้", "Resume on this device")
-                  : tr("ลองเรียนโดยไม่สมัคร", "Explore lessons")}
-                <ArrowRight />
-              </a>
-            )}
-            {!reset && resume && (
-              <a href="#lessons" className="block mt-3">
-                {tr("เลือกบทเรียนอื่น", "Browse all lessons")} →
-              </a>
-            )}
             <img src="./head.png" alt="" />
           </div>
         </section>
-        {!db && (!path || path === "home") ? (
-          <article className="fields entry">
-            <h3>{tr("เลือกวิธีฝึกวันนี้", "Choose your practice")}</h3>
-            {[
-              [
-                BookOpen,
-                "#lessons/0",
-                tr("วันที่ 01 · เริ่มบทแรก", "Day 01 · First lesson"),
-                "What are you up to?",
-              ],
-              [
-                Clapperboard,
-                "#scenes",
-                tr("ฝึกฟังจากภาพ", "Visual Listening"),
-                tr("ฟังบทพูดจาก 7 สถานการณ์", "Seven original scenes"),
-              ],
-              [
-                Layers,
-                "#vocabulary",
-                tr("คลังคำศัพท์", "Vocabulary Bank"),
-                tr("บันทึกและทบทวนด้วยบัตรคำ", "Save words and review flashcards"),
-              ],
-              [
-                AudioLines,
-                "#lab",
-                tr("ห้องฝึกเสียง", "Sound Lab"),
-                tr(
-                  "เชื่อมเสียง เน้นคำ และฝึกทำนอง",
-                  "Practice linking, stress and melody",
-                ),
-              ],
-            ].map(([Icon, href, label, hint]) => {
-              const Mark = Icon as typeof BookOpen;
-              return (
-                <a className="lesson" href={String(href)} key={String(href)}>
-                  <b className="tile">
-                    <Mark />
-                  </b>
-                  <span>
-                    {String(label)}
-                    <small>{String(hint)}</small>
-                  </span>
-                  <ArrowRight />
-                </a>
-              );
-            })}
-            <small>
+        <article className="fields">
+          <h1>{title}</h1>
+          {!auth && (
+            <p className="hint" role="status">
               {tr(
-                "บันทึกอัตโนมัติในเบราว์เซอร์นี้ หากล้างข้อมูลหรือใช้โหมดส่วนตัว ประวัติอาจหายได้",
-                "Practice saves in this browser. Private browsing or clearing storage can erase it.",
+                "ผู้ดูแลต้องตั้งค่า Firebase ก่อนเปิดให้เข้าสู่ระบบ",
+                "The administrator must configure Firebase before sign-in.",
               )}
-            </small>
-            <a className="more" href="#login">
-              {tr(
-                "บัญชีและการซิงก์ · รอตั้งค่า Supabase",
-                "Accounts and sync · Supabase setup required",
-              )}
-            </a>
-          </article>
-        ) : (
-          <article className="fields">
-            <h1>{title}</h1>
-            {!reset && (
+            </p>
+          )}
+          {user ? (
+            <>
+              <p>
+                {tr(
+                  "เปิดลิงก์ยืนยันในอีเมลแล้วกลับมาที่นี่",
+                  "Check your email and verify in this browser.",
+                )}
+              </p>
+              <small>{user.email}</small>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => perform()}
+              >
+                {tr("ยืนยันแล้ว", "Continue")}
+              </button>
+              <button
+                className="soft"
+                disabled={busy}
+                onClick={() => perform(undefined, true)}
+              >
+                {tr("ส่งอีกครั้ง", "Resend")}
+              </button>
+              <Logout pending={busy} />
+            </>
+          ) : (
+            <>
               <small>
                 {tr(
-                  "เข้าสู่ระบบเพื่อดูผลส่วนตัวและเรียนต่อข้ามเครื่อง",
-                  "Sign in for your dashboard and cross-device progress.",
+                  "เข้าสู่ระบบเพื่อบันทึกผลและเรียนต่อได้ทุกเครื่อง",
+                  "Sign in to save progress and continue across devices.",
                 )}
               </small>
-            )}
-            {!db && (
-              <div role="status" className="hint">
-                {tr(
-                  "ยังไม่ได้ตั้งค่า Supabase จึงยังสมัครหรือเข้าสู่ระบบไม่ได้ ลองเรียนได้เลย ระบบจะบันทึกในเบราว์เซอร์นี้",
-                  "Supabase is not configured. Accounts are unavailable. You can practice with local browser saves.",
-                )}
-              </div>
-            )}
-            {!forgot && !reset && (
-              <>
-                <div className="row">
-                  {(["google", "line"] as const).map((provider) => (
-                    <button
-                      key={provider}
-                      className="soft flex-1"
-                      disabled={!db || busy || !providers[provider]}
-                      onClick={() => perform(undefined, provider)}
-                    >
-                      {provider === "google" ? "Google" : "LINE"}
-                    </button>
-                  ))}
-                </div>
-                {(!db || !providers.google || !providers.line) && (
-                  <small>
-                    {[
-                      !db || !providers.google ? "Google" : "",
-                      !db || !providers.line ? "LINE" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" / ")}{" "}
-                    ·{" "}
-                    {tr(
-                      "ต้องตั้งค่า OAuth ก่อนใช้งาน",
-                      "OAuth configuration required",
-                    )}
-                  </small>
-                )}
-              </>
-            )}
-            <form
-              className="fields"
-              onSubmit={(e) => {
-                e.preventDefault();
-                perform(new FormData(e.currentTarget));
-              }}
-            >
-              {!reset && (
+              {!forgot && (
+                <button
+                  className="soft w-full"
+                  disabled={!auth || busy}
+                  onClick={() => perform()}
+                >
+                  {tr("ดำเนินการต่อด้วย Google", "Continue with Google")}
+                </button>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  perform(new FormData(e.currentTarget));
+                }}
+              >
                 <label>
                   {tr("อีเมล", "Email")}
                   <input
+                    required
+                    name="email"
                     type="email"
                     autoComplete="email"
-                    name="email"
-                    required
                   />
                 </label>
-              )}
-              {!forgot && (
-                <label>
-                  {tr("รหัสผ่าน", "Password")}
-                  <input
-                    type="password"
-                    minLength={register || reset ? 8 : 1}
-                    placeholder={
-                      register || reset
-                        ? tr("อย่างน้อย 8 ตัวอักษร", "8 characters minimum")
-                        : ""
-                    }
-                    autoComplete={
-                      register || reset ? "new-password" : "current-password"
-                    }
-                    name="password"
-                    required
-                  />
-                </label>
-              )}
-              {info && <p role="status">{info}</p>}
-              <button disabled={!db || busy} className="primary">
-                {busy ? "…" : title}
-                <ArrowRight />
-              </button>
-            </form>
-            {!reset && (
-              <div className="row">
-                <a
-                  className="more"
-                  href={register || forgot ? "#login" : "#register"}
-                >
+                {!forgot && (
+                  <label>
+                    {tr("รหัสผ่าน", "Password")}
+                    <input
+                      required
+                      name="password"
+                      type="password"
+                      minLength={register ? 8 : 1}
+                      autoComplete={
+                        register ? "new-password" : "current-password"
+                      }
+                    />
+                  </label>
+                )}
+                <button disabled={!auth || busy} className="primary">
+                  {busy ? "…" : title}
+                  <ArrowRight />
+                </button>
+              </form>
+              <div className="flex flex-wrap justify-between gap-3">
+                <a href={register || forgot ? "#login" : "#register"}>
                   {register || forgot
-                    ? tr("กลับไปเข้าสู่ระบบ", "Back to sign in")
-                    : tr("สมัครสมาชิก", "Register")}
+                    ? tr("เข้าสู่ระบบ", "Sign in")
+                    : tr("สร้างบัญชี", "Create account")}
                 </a>
                 {!forgot && !register && (
                   <a href="#forgot">{tr("ลืมรหัสผ่าน", "Forgot password?")}</a>
                 )}
               </div>
-            )}
-          </article>
-        )}
+            </>
+          )}
+          {info && <p role="status">{info}</p>}
+        </article>
       </main>
     </div>
   );
 }
-
 type EditProps = {
   s: State;
   save: (patch: Partial<State>, active?: boolean, after?: () => void) => void;
@@ -704,16 +586,26 @@ export function Profile({
                   )
                 )
                   return;
-                const { data } = await db!.auth.getUser();
-                if (data.user?.id !== uid)
-                  return msg(tr("โปรดเข้าสู่ระบบใหม่", "Sign in again"));
-                const { error } = await db!.rpc("delete_own_account", {
-                  owner_id: data.user.id,
-                });
-                if (error) return msg(error.message);
-                await db!.auth.signOut({ scope: "local" });
-                location.replace(location.pathname + "#login");
-                location.reload();
+                try {
+                  const u = auth?.currentUser;
+                  if (
+                    !u ||
+                    u.uid !== uid ||
+                    Date.now() -
+                      Date.parse((await u.getIdTokenResult(true)).authTime) >
+                      240000
+                  )
+                    return msg(
+                      tr(
+                        "ออกจากระบบและเข้าใหม่ก่อนลบบัญชี",
+                        "Sign out and sign in again before deleting.",
+                      ),
+                    );
+                  await deleteDoc(learner(uid));
+                  await deleteUser(u);
+                } catch (e) {
+                  msg(String(e));
+                }
               }}
             >
               {tr("ยืนยันลบถาวร", "Confirm permanent deletion")}
@@ -734,8 +626,11 @@ export function Logout({ pending }: { pending: boolean }) {
         className="soft"
         disabled={pending}
         onClick={async () => {
-          const { error } = await db!.auth.signOut({ scope: "local" });
-          if (error) set(error.message);
+          try {
+            await signOut(auth!);
+          } catch (e) {
+            set(String(e));
+          }
         }}
       >
         {tr("ออกจากระบบ", "Log out")}

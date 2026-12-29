@@ -4,3 +4,6 @@ node_modules
 *.tsbuildinfo
 out/
 !.env.example
+
+.firebase/
+*-debug.log

@@ -1,26 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const db =
-  typeof window !== "undefined" &&
-  url &&
-  key &&
-  /^https?:\/\//.test(url) &&
-  !key.startsWith("sb_secret_")
-    ? createClient(url, key, {
-        auth: {
-          flowType: "pkce",
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-          storageKey: "eu365-auth",
-        },
-      })
-    : null;
-export const providers = {
-  google: process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true",
-  line: process.env.NEXT_PUBLIC_LINE_ENABLED === "true",
-};
+import { runTransaction } from "firebase/firestore";
+import { learner } from "./firebase";
 export type Locale = "th" | "en";
 export function date(offset = 0, zone?: string, now = new Date()) {
   const day = new Intl.DateTimeFormat("sv-SE", {
@@ -68,9 +47,6 @@ export const guest = {
     const raw = localStorage.getItem(guestKey);
     return raw ? { ...initial(), ...JSON.parse(raw) } : initial();
   },
-  save(s: State) {
-    localStorage.setItem(guestKey, JSON.stringify(s));
-  },
   clear() {
     localStorage.removeItem(guestKey);
   },
@@ -103,19 +79,13 @@ export function combine(account: State, local: State) {
   return s;
 }
 export type Snapshot = { rev: number; state: State };
-export async function readAccount(uid: string): Promise<Snapshot> {
-  if (!db) throw Error("Supabase");
-  const { data, error } = await db.rpc("read_learner", { owner_id: uid });
-  if (error) throw error;
-  return { rev: data?.rev ?? 0, state: { ...initial(), ...data?.state } };
-}
-export async function writeAccount(uid: string, rev: number, s: State) {
-  if (!db) throw Error("Supabase");
-  const { data, error } = await db.rpc("save_learner", {
-    owner_id: uid,
-    expected: rev,
-    payload: s,
+
+export async function writeAccount(uid: string, rev: number, state: State) {
+  const ref = learner(uid);
+  return runTransaction(ref.firestore, async (tx) => {
+    const snapshot = await tx.get(ref);
+    if ((snapshot.data()?.rev ?? 0) !== rev) return -1;
+    tx.set(ref, { rev: rev + 1, state });
+    return rev + 1;
   });
-  if (error) throw error;
-  return Number(data);
 }

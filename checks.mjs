@@ -1,3 +1,4 @@
+import { base, enroll } from "./firebase-test.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -13,12 +14,13 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("unlocked-language", "en"),
   );
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(40000);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  await page.goto((process.env.BASE_URL || "http://localhost:3000") + "/#home");
+  await page.goto(base.slice(0, -1) + "/#home");
   page.on("dialog", (d) => d.accept());
-  await page.getByText("Explore lessons").click();
+  await enroll(page);
+  await page.goto(base + "#lessons");
   await page.getByText("Day 01", { exact: true }).first().waitFor();
   await page.getByRole("searchbox").fill("slipped");
   await page.getByText("It slipped my mind.").click();
