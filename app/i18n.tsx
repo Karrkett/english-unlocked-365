@@ -9,6 +9,7 @@ const th: Record<string, string> = {
   "Sound Lab": "ห้องฝึกเสียง",
   Settings: "ตั้งค่า",
   Menu: "เมนู",
+  Games: "เกมฝึกภาษา",
   Practice: "ฝึกทักษะ",
   "English learner": "ผู้เรียนภาษาอังกฤษ",
   "Open navigation": "เปิดเมนู",
@@ -129,6 +130,7 @@ const th: Record<string, string> = {
   Replay: "ฟังซ้ำ",
   Speed: "ความเร็ว",
   "Speech synthesis · illustrative waveform": "เสียงสังเคราะห์ · คลื่นเสียงจำลอง",
+  "Audio unavailable. Please retry.": "โหลดเสียงไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง",
   "Speech synthesis unavailable": "อุปกรณ์นี้ไม่รองรับเสียงสังเคราะห์",
   "Speech unavailable. Check your English voice settings.":
     "เล่นเสียงไม่ได้ กรุณาตรวจการตั้งค่าเสียงภาษาอังกฤษ",

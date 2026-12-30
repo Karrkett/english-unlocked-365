@@ -3,6 +3,7 @@ import { useLanguage, LanguageSwitch } from "./i18n";
 
 import { useState, useEffect } from "react";
 import {
+  Gamepad2,
   LayoutDashboard,
   BookOpen,
   Bookmark,
@@ -27,16 +28,10 @@ import {
 } from "lucide-react";
 import { lessons, levels, scenes, words } from "./data";
 import { State, date } from "./store";
-import {
-  SessionGate,
-
-  Profile,
-  ImportGuest,
-  Plan,
-  Logout,
-} from "./account";
+import { SessionGate, Profile, ImportGuest, Plan, Logout } from "./account";
 import { useLearner } from "./useLearner";
 import { Player, Recorder, Wave } from "./audio";
+import Games from "./games";
 import Lab from "./lab";
 const pages = [
   "Dashboard",
@@ -46,6 +41,7 @@ const pages = [
   "Visual Listening",
   "Sound Lab",
   "Settings",
+  "Games",
 ];
 const icons = [
   LayoutDashboard,
@@ -55,6 +51,7 @@ const icons = [
   Clapperboard,
   AudioLines,
   Settings,
+  Gamepad2,
 ];
 const routes = [
   "home",
@@ -64,6 +61,7 @@ const routes = [
   "scenes",
   "lab",
   "settings",
+  "games",
 ];
 const formatDay = (t: (s: string) => string, id: number) =>
   t("Day") + " " + String(id + 1).padStart(2, "0");
@@ -93,9 +91,7 @@ const filmSteps = [
 type Update = (patch: Partial<State>, active?: boolean) => void;
 export default function App() {
   return (
-    <SessionGate>
-      {(uid) => <Workspace key={uid} uid={uid} />}
-    </SessionGate>
+    <SessionGate>{(uid) => <Workspace key={uid} uid={uid} />}</SessionGate>
   );
 }
 function Workspace({ uid }: { uid: string }) {
@@ -205,7 +201,7 @@ function Workspace({ uid }: { uid: string }) {
         <label>{t("Menu")}</label>
         {[0, 1, 2, 3].map(nav)}
         <label>{t("Practice")}</label>
-        {[4, 5].map(nav)}
+        {[4, 5, 7].map(nav)}
         <div className="mt-auto" />
         {nav(6)}
         <a href="#settings" className="profile">
@@ -284,6 +280,10 @@ function Workspace({ uid }: { uid: string }) {
               {!p && (
                 <>
                   <Plan s={s} />
+                  <a className="more" href="#games">
+                    <Gamepad2 />
+                    {tr("เล่นเกมฝึกภาษา", "Play English games")} →
+                  </a>
                   <ImportGuest s={s} save={update} pending={saving} />
                   {s.last !== null && s.last >= 365 && (
                     <a className="more" href={link(s.last!)}>
@@ -411,6 +411,15 @@ function Workspace({ uid }: { uid: string }) {
             <Library p={p} s={s} update={update} />
           ) : null}
           {p === 5 && <Lab />}
+          {p === 7 && (
+            <Games
+              mode={num}
+              games={s.games}
+              win={(key, n) =>
+                update({ games: { ...s.games, [key]: n } }, true)
+              }
+            />
+          )}
           {p === 6 && (
             <Profile uid={uid} s={s} save={update} pending={saving} />
           )}
@@ -802,7 +811,8 @@ function Study({ id, s, update }: Props & { id: number }) {
         )}
         {step !== 7 && (
           <Player
-            line={full ? dialogue : l.line}
+            line={l.line}
+            reply={full ? l.reply : undefined}
             heard={() => {
               if (!s.listened.includes(id))
                 update({
@@ -884,7 +894,7 @@ function Study({ id, s, update }: Props & { id: number }) {
                   : "พูดตามหลังผู้พูดครึ่งจังหวะ เลียนแบบน้ำเสียงทั้งสองบทบาท"
                 : step === 5
                   ? "พูดตามทันที พยายามรักษาจังหวะและการเน้นเสียง"
-                  : "ลองตอบคู่สนทนาด้วยคำของตัวเอง แล้วอัดเสียงฟังทบทวน"}
+                  : "อ่านประโยคตอบกลับแล้วตรวจคำที่พูด"}
             </p>
             {!scene && step === 6 ? (
               <h3>{l.reply}</h3>
@@ -892,6 +902,8 @@ function Study({ id, s, update }: Props & { id: number }) {
               <Transcript l={l} />
             ) : null}
             <Recorder
+              key={id + "-" + step}
+              target={scene || step === 5 ? dialogue : l.reply}
               recorded={() => {
                 if (!s.spoken.includes(id))
                   update({ spoken: [...s.spoken, id] });

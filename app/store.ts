@@ -14,6 +14,7 @@ export function date(offset = 0, zone?: string, now = new Date()) {
 }
 export function progress() {
   return {
+    games: {} as Record<string, number>,
     done: [] as number[],
     scores: {} as Record<number, number>,
     steps: {} as Record<number, number>,

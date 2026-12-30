@@ -24,15 +24,27 @@ The App Router serves a client application with bookmarkable hash routes. Use th
 - `/#lessons` has four levels. The opening ten lessons live in app/data.ts and the next 355 in app/course.json. Each has a different target sentence, Thai gloss and usage note, reply, example and alternative. Pronunciation guides after Day 10 use broad American IPA derived from CMUdict (see public/CMUdict-LICENSE.txt). They represent dictionary forms and suggested links, not measured audio.
 - `/#vocabulary` combines lesson and scene vocabulary. Filter by Difficult before switching to flashcards for targeted practice.
 - `/#scenes` has seven original two-line scenes with animated stills, Thai context and a two-question quiz. Use the transcript toggle to compare your guess.
-- `/#lab` has four sound tools. Stress and pitch guides are illustrative. Browser voices vary in their ability to render emphasis and linking.
+- `/#lab` has four sound tools. Stress and pitch guides are illustrative. The melody examples use rising, falling and rise–fall pitch edits.
 - `/#progress` shows activity, steps and latest scores. Repeating a quiz replaces its score.
 - `/#settings` manages your account profile, goals, language, timezone and progress.
 
-Browser speech synthesis requires an available English voice. The waveform is decorative. No prerecorded speech is bundled. Recordings use MediaRecorder on localhost or HTTPS with microphone permission. They remain in memory until you leave that practice step. Voice services may use network access depending on the device.
+Bundled Piper examples use app/clips.json (append-only index into public/speech) and public/lab. Include a matching MP3 for every new line, reply, expression or vocabulary entry. Clips include leading and trailing padding to protect initial and final sounds. See public/voice-notices.txt for sources. The animated waveform is illustrative.
+
+Record over HTTPS or localhost, for up to 30 seconds. The first recording downloads the bundled Vosk English model (~40 MB) for local WebAssembly recognition. No microphone audio or transcripts are sent to Firebase. Recordings stay in memory while the exercise is open. Only the practice activity is saved. A word alignment compares a normalized transcript to the prompt. It can mishear names, contractions, accents and short words. It cannot grade individual phonemes. Melody feedback estimates the direction of voiced pitch from normalized autocorrelation. Quiet recordings may be inconclusive. Playback remains available when recognition fails.
+
+Run `node soundcheck.mjs` against the emulator build with BASE_URL set as below. It feeds bundled speech through a test MediaStream and checks the actual recognition worker and pitch estimator.
+
+## Games
+
+Open #games from the sidebar. Sentence shuffle and missing-word rounds use course lines. Word pairs match English and Thai. Crossword boards share letters between the vertical answer and up to four horizontal clues. Scene reply uses seven short MP4s made from the original scene stills, animated waveforms and synthesized lines. The learner waits for the clip to finish, chooses a reply, then can record the reply.
+
+Each completed round increments the corresponding game counter in the existing learner document and adds one activity. Leaving an incomplete round restarts that round. Reset progress clears game counters. Games do not mark lessons complete or change quiz results.
+
+With Node 24 and FFmpeg, run `node audio-check.mjs` for the audio index, pitch and word alignment. Run `node gamecheck.mjs` on the same local emulator setup as soundcheck. No paid speech service, cloud recording storage or new Firestore collection is required.
 
 ## Extend the catalog
 
-In app/data.ts append a pipe-delimited scene with the same columns as the samples. Append its matching zero-based JPEG to public. Keep existing rows in place because their positions supply stable progress IDs starting at 365. The UI filters locally, paginates six scenes at a time and renders only the current page. For a remote catalog, use the indexed scenes table in schema.sql, preserve IDs, select published rows in ID order and apply search and category filters before requesting each range. Keep licensed audio in storage and use audio_path for the reference. The current player uses synthesis.
+In app/data.ts append a pipe-delimited scene with the same columns as the samples. Append its matching zero-based JPEG to public. Keep existing rows in place because their positions supply stable progress IDs starting at 365. The UI filters locally, paginates six scenes at a time and renders only the current page. For a remote catalog, use the indexed scenes table in schema.sql, preserve IDs, select published rows in ID order and apply search and category filters before requesting each range. Keep licensed audio in storage and use audio_path for the reference. The current player uses pre-rendered synthetic speech.
 
 ## Firebase Spark setup
 

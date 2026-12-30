@@ -60,7 +60,7 @@ export default function Lab() {
         )}
         {tab === 3 && (
           <>
-            <svg viewBox="0 0 400 90" className="max-w-md">
+            <svg viewBox="0 0 400 90" className="w-full h-auto max-w-md">
               <path
                 d={
                   [
@@ -104,16 +104,10 @@ export default function Lab() {
         </h2>
         <p>{note}</p>
         <Player
-          line={
-            tab === 0 && !join
-              ? line.split(" ").join(". ")
-              : tab === 2
-                ? parts.split("|").join(", ")
-                : line
-          }
-          pitch={tab === 3 ? [1.35, 0.75, 1.2][i] : 1}
+          line={line}
+          clip={`./lab/${tab}-${i}${tab === 0 && !join ? "-slow" : ""}.wav`}
         />
-        <Recorder />
+        <Recorder target={line} arrow={tab === 3 ? parts : undefined} />
         <div className="row">
           <small>
             {t("Example")} {i + 1} / {samples[tab].length}
